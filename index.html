@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cafe Minu</title>
 <link rel="icon" href="data:,">
+<!-- 첫 화면의 "Rain" 한 단어만 손글씨 글꼴(Caveat, SIL OFL)로 쓴다. text=Rain 으로 네 글자만 받아 수 KB 로 끝난다 -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&text=Rain&display=swap">
 <style>
   :root { --text:#f2efe6; --dim:#a3a4ad; --line:rgba(242,239,230,0.16); --panel:rgba(9,10,13,0.58);
           --sans:-apple-system, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -14,7 +17,7 @@
                font-family:var(--mono); font-size:12px; letter-spacing:0.06em; -webkit-font-smoothing:antialiased; }
   button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; letter-spacing:inherit; }
   #c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
-  .free #c { cursor:grab; } .free #c.drag { cursor:grabbing; }
+  .free #c { cursor:grab; } .free #c.drag { cursor:grabbing; } .free.outside #c { cursor:default; }   /* 밖에서는 둘러보지 않고 확대만 한다 */
   .nogl canvas, .nogl .ui, .nogl #gate { display:none; }
   .fallback { display:none; position:fixed; inset:0; place-items:center; font-family:var(--sans); font-size:15px; }
   .nogl .fallback { display:grid; }
@@ -75,17 +78,20 @@
   #viz { position:absolute; left:0; top:0; width:100%; height:100%; display:block; pointer-events:none; }
   .word { position:absolute; left:0; right:0; top:7%; margin:0; text-align:center; font:600 clamp(30px, 4.6vw, 50px)/1.3 var(--sans); letter-spacing:0.03em; color:#f2c46d; min-height:1.3em; pointer-events:none; }
   .word span { opacity:0; } .word span.in { opacity:1; }
-  .ask { position:absolute; left:0; right:0; bottom:calc(34% + 18px); margin:0; text-align:center; font:400 31px/1.5 var(--sans); color:rgba(236,232,225,0.86); pointer-events:none; }
-  .ask small { display:block; font-size:19px; color:var(--dim); margin-top:2px; }
+  .ask { position:absolute; left:0; right:0; bottom:calc(34% + 40px); margin:0; text-align:center; font:400 46px/1.4 var(--sans); color:rgba(236,232,225,0.86); pointer-events:none; }
+  .ask .rain { font-family:Caveat, cursive; font-weight:500; font-size:1.35em; line-height:1; color:rgba(143,189,230,0.78); }   /* 빗물 파랑(#8fbde6)을 조금 투명하게: 색은 그대로 두고 살짝 연하게 */
+  @media (max-width:640px), (pointer:coarse) { .ask .hand { display:none; } }   /* 손가락으로 쓰는 휴대폰에서는 by hand 를 빼 한 줄에 둔다. PC 에서는 키보드로 치지 않고 손으로 쓰라는 뜻을 붙인다 */
+  .ask small { display:block; font-size:29px; color:var(--dim); margin-top:12px; }
   .skip { position:absolute; right:8%; top:calc(91% + 12px); font:12px var(--sans); color:var(--dim); }
   .skip[hidden] { display:none; } .skip:hover { color:var(--text); }
   #gate .fade { transition:opacity 0.9s; }
   #gate.reading .ask { opacity:0; }
   #gate.ok { background-color:rgba(11,12,15,0); pointer-events:none; }
   #gate.ok .fade { opacity:0; }
+  #gate.clearing #viz, #gate.clearing .word { opacity:0; transition:opacity 0.7s; }      /* rain 이 아니면: 읽은 결과를 잠깐 보여 준 뒤 시각화와 글자가 사라진다 */
   #gate.ok #pad { border-color:transparent; background-color:transparent; }
   #gate.bye #pad { opacity:0; }
-  @media (max-width:640px) { .links { gap:12px; } .links a:nth-child(n+4) { display:none; } .ask { font-size:22px; bottom:calc(37% + 14px); } .ask small { font-size:15px; } }
+  @media (max-width:640px) { .links { gap:12px; } .links a:nth-child(n+4) { display:none; } .ask { font-size:32px; bottom:calc(37% + 30px); } .ask small { font-size:22px; margin-top:8px; } }
   @media (max-width:640px) { #pad { left:4%; width:92%; top:63%; height:28%; } }      /* 휴대폰: 손가락으로 네 글자 넘게 쓸 수 있게 쓰는 칸을 넓고 조금 높게 */
   #gate { -webkit-touch-callout:none; overscroll-behavior:none; }
   /* 쓰는 칸 위의 loading: 페이지(장면 셰이더, 신경망)가 다 준비되어 손글씨를 받을 수 있을 때까지 띄운다 */
@@ -99,7 +105,7 @@
 <canvas id="c"></canvas>
 <p class="fallback">이 브라우저에서는 WebGL2 를 쓸 수 없어 장면을 그리지 못했습니다.</p>
 
-<header class="brand ui"><b>Cafe Min<i class="k">u</i></b><a href="#outside" id="viewLink" draggable="false">Step outside</a></header>
+<header class="brand ui"><b>Cafe Min<i class="k">u</i></b><a href="#outside" id="viewLink" draggable="false">Step outside</a><a href="#pause" id="pauseLink" draggable="false">Stop time</a></header>
 <nav class="links ui">
   <a href="#guestbook" id="gbLink" draggable="false">Guestbook</a>
   <a href="https://github.com/daehoidar" target="_blank" rel="noopener noreferrer" draggable="false">GitHub</a>
@@ -129,7 +135,7 @@
   <div id="padWait" aria-live="polite">loading</div>
   <canvas id="viz" class="fade"></canvas>
   <p class="word fade" id="word"></p>
-  <p class="ask fade" id="ask">Write an English word.<small>Try “Rain”.</small></p>
+  <p class="ask fade" id="ask">Write an English word<span class="hand"> by hand</span>.<small>Try <span class="rain">Rain</span>.</small></p>
   <button class="skip fade" id="skip" hidden>Skip</button>
 </div>
 
@@ -190,6 +196,7 @@
     precision highp float;
     uniform vec2 uRes;
     uniform vec3 uCam, uRight, uUp, uFwd, uShift, uStreak, uSunD, uSunC;      // uSunD 는 해 쪽 방향, uSunC 는 햇빛의 색과 세기
+    uniform vec4 uDrop;                               // 첫 장면(웅덩이)에서 눈앞 왼쪽에 멈춰 떠 있는 빗방울 하나: 중심, 보일 때 1
     uniform float uBulb, uRoom;                       // 가게 전구: 눈에 보이는 밝기, 가게 안을 비추는 세기 (로고를 누르면 깜빡이며 꺼졌다 켜진다)
     uniform float uTan, uPix, uT, uRain, uFog, uDay, uFlash, uExpo, uHour, uLit, uClear, uWet, uDamp;     // uClear 갠 정도, uWet 유리에 남은 물, uDamp 바닥의 젖은 정도
     uniform vec4 uCarS[3], uCarC[3], uCarK[3];       // 차의 모양(반 길이, 객실 뒤끝, 객실 앞끝, 지붕 높이), 색과 몸통 높이, 유리 기울기와 택시 등
@@ -576,22 +583,31 @@
     float capsule(vec3 p, vec3 a, vec3 b, float r) { vec3 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r; }
     // part 0 윗옷, 1 바지, 2 피부(얼굴, 목, 손), 3 우산 천, 4 우산대, 5 머리카락, 6 신발. sty: 머리 모양(0 짧은 머리, 1 긴 머리, 2 묶은 머리, 3 단발), 긴 외투, 장화
     float walkD(vec3 q, float ph, bool umb, vec3 sty, out int part) {
-      float sw = sin(ph), l1 = 0.05 * max(cos(ph), 0.0), l2 = 0.05 * max(-cos(ph), 0.0);
+      float sw = sin(ph), cw = cos(ph), l1 = 0.05 * max(cw, 0.0), l2 = 0.05 * max(-cw, 0.0);
+      // 윗몸의 움직임: 두 다리가 모일 때 가장 높고 벌어질 때 낮아지며(걸음마다 두 번), 어깨는 골반과 반대로 살짝 돌고, 디딘 발 쪽으로 조금 흔들리며, 앞으로 조금 기운다
+      float bob = 0.024 * (1.0 - abs(sw)) - 0.012;
+      vec3 u = q - vec3(0.0, bob, 0.0); float k = clamp((u.y - 0.9) / 0.5, 0.0, 1.0);
+      u.xz = rot(u.xz, -0.16 * sw * k); u.x -= 0.035 * k; u.z -= 0.014 * cw;
       vec3 f1 = vec3(0.22 * sw, 0.1 + l1, 0.085), f2 = vec3(-0.22 * sw, 0.1 + l2, -0.085);
-      float legs = min(capsule(q, vec3(0.0, 0.88, 0.085), f1, 0.056), capsule(q, vec3(0.0, 0.88, -0.085), f2, 0.056));
+      float legs = min(capsule(q, vec3(0.0, 0.88 + bob, 0.085), f1, 0.056), capsule(q, vec3(0.0, 0.88 + bob, -0.085), f2, 0.056));
       float shoe = min(ell(q - f1 - vec3(0.045, -0.055, 0.0), vec3(0.11, 0.045, 0.05)), ell(q - f2 - vec3(0.045, -0.055, 0.0), vec3(0.11, 0.045, 0.05)));
       if (sty.z > 0.5) {                                                                                   // 장화: 정강이 중간까지 덮는 통
         vec3 k1 = mix(f1, vec3(0.0, 0.88, 0.085), 0.36), k2 = mix(f2, vec3(0.0, 0.88, -0.085), 0.36);
         shoe = smin(shoe, min(capsule(q, f1 - vec3(0.0, 0.03, 0.0), k1, 0.066), capsule(q, f2 - vec3(0.0, 0.03, 0.0), k2, 0.066)), 0.02);
       }
-      float bot = sty.y > 0.5 ? 0.6 : 0.9, yt = clamp((q.y - bot) / (1.4 - bot), 0.0, 1.0);
-      float coat = max(length(q.xz * vec2(1.2, 1.0)) / 1.2 - mix(sty.y > 0.5 ? 0.22 : 0.19, 0.16, yt), max(bot - q.y, q.y - 1.38));      // 윗옷: 아래로 조금 퍼진다
-      coat = smin(coat, ell(q - vec3(0.0, 1.36, 0.0), vec3(0.12, 0.08, 0.21)), 0.04);
-      vec3 hA = umb ? vec3(0.2, 1.3, 0.06) : vec3(-0.12 * sw, 0.9, 0.22), hB = vec3(0.12 * sw, 0.9, -0.22);   // 두 손의 자리
-      float arm = min(capsule(q, vec3(0.0, 1.35, 0.19), hA, 0.043), capsule(q, vec3(0.0, 1.35, -0.19), hB, 0.043));
-      float skin = min(capsule(q, vec3(0.02, 1.4, 0.0), vec3(0.02, 1.52, 0.0), 0.048), length(q - vec3(0.03, 1.62, 0.0)) - 0.1);       // 목과 얼굴
-      skin = min(skin, min(length(q - hA) - 0.042, length(q - hB) - 0.042));                                                        // 손
-      vec3 hq = q - vec3(0.03, 1.62, 0.0);
+      float bot = sty.y > 0.5 ? 0.6 : 0.9, yt = clamp((u.y - bot) / (1.4 - bot), 0.0, 1.0);
+      float coat = max(length(u.xz * vec2(1.25, 1.0)) / 1.25 - mix(sty.y > 0.5 ? 0.195 : 0.165, 0.145, yt), max(bot - u.y, u.y - 1.38));      // 윗옷: 아래로 조금 퍼진다
+      coat = smin(coat, ell(u - vec3(0.0, 1.36, 0.0), vec3(0.11, 0.075, 0.2)), 0.04);
+      // 팔: 어깨에서 팔꿈치, 팔꿈치에서 손까지 두 마디. 손은 같은 쪽 다리와 반대로 흔들리고, 앞뒤로 나갈 때 조금 올라간다. 우산을 든 손은 가슴 앞에 둔다
+      vec3 sA = vec3(0.0, 1.34, 0.18), sB = vec3(0.0, 1.34, -0.18);
+      vec3 hA = umb ? vec3(0.2, 1.3, 0.06) : vec3(-0.17 * sw, 0.92 + 0.05 * sw * sw, 0.21), hB = vec3(0.17 * sw, 0.92 + 0.05 * sw * sw, -0.21);   // 두 손의 자리
+      vec3 eA = umb ? vec3(0.06, 1.08, 0.2) : mix(sA, hA, 0.5) - vec3(0.025, 0.0, 0.0), eB = mix(sB, hB, 0.5) - vec3(0.025, 0.0, 0.0);
+      float arm = min(min(capsule(u, sA, eA, 0.056), capsule(u, eA, hA, 0.05)), min(capsule(u, sB, eB, 0.056), capsule(u, eB, hB, 0.05)));
+      // 머리는 어깨만큼 돌지 않는다: 사람은 걸을 때 고개를 앞으로 둔 채 어깨만 돌리므로, 목과 머리는 어깨 회전의 1/4 만 따르고 옆 흔들림도 반만 따른다
+      vec3 uh = q - vec3(0.0, bob, 0.0); uh.xz = rot(uh.xz, -0.04 * sw); uh.x -= 0.035; uh.z -= 0.007 * cw;
+      float skin = min(capsule(uh, vec3(0.02, 1.4, 0.0), vec3(0.02, 1.52, 0.0), 0.048), length(uh - vec3(0.03, 1.62, 0.0)) - 0.1);       // 목과 얼굴
+      skin = min(skin, min(length(u - hA) - 0.046, length(u - hB) - 0.046));                                                        // 손
+      vec3 hq = uh - vec3(0.03, 1.62, 0.0);
       // 머리카락은 정수리와 뒤통수를 덮고 얼굴(+x 쪽)은 비운다: 경계는 이마에서 귀 뒤를 지나 목덜미로 내려가는 비스듬한 면
       float hair = max(length(hq - vec3(-0.014, 0.01, 0.0)) - 0.11, -(hq.y - 0.9 * hq.x + 0.035 + 3.0 * hq.z * hq.z) * 0.74);
       if (sty.x > 0.5 && sty.x < 1.5) hair = smin(hair, ell(hq - vec3(-0.06, -0.12, 0.0), vec3(0.07, 0.15, 0.11)), 0.03);             // 어깨까지 내려오는 머리
@@ -603,8 +619,8 @@
       if (skin < d) { d = skin; part = 2; }
       if (hair < d) { d = hair; part = 5; }
       if (umb) {
-        float stick = capsule(q, vec3(0.2, 1.22, 0.06), vec3(0.08, 2.08, 0.02), 0.011);
-        float can = max(abs(length(q - vec3(0.08, 1.45, 0.02)) - 0.66) - 0.007, 1.9 - q.y);                    // 둥근 우산 천 (지름 약 1 m)
+        float stick = capsule(u, vec3(0.2, 1.22, 0.06), vec3(0.08, 2.08, 0.02), 0.011);
+        float can = max(abs(length(u - vec3(0.08, 1.45, 0.02)) - 0.66) - 0.007, 1.9 - u.y);                    // 둥근 우산 천 (지름 약 1 m)
         if (stick < d) { d = stick; part = 4; }
         if (can < d) { d = can; part = 3; }
       }
@@ -772,8 +788,8 @@
     // 세로로 선 원기둥들: x, z, 반지름, 높이. CB 는 밑면 높이
     const vec4 CY[18] = vec4[18](
       vec4(0.16, 0.06, 0.042, 0.085), vec4(0.16, 0.06, 0.075, 0.008),                                                               // 잔, 받침
-      vec4(-2.4, -0.55, 0.17, 0.06), vec4(-0.8, -0.55, 0.17, 0.06), vec4(0.8, -0.55, 0.17, 0.06), vec4(2.0, -0.55, 0.17, 0.06),   // 바 의자의 앉는 자리
-      vec4(-2.4, -0.55, 0.03, 0.68), vec4(-0.8, -0.55, 0.03, 0.68), vec4(0.8, -0.55, 0.03, 0.68), vec4(2.0, -0.55, 0.03, 0.68),   // 바 의자의 다리
+      vec4(-2.4, -0.55, 0.17, 0.06), vec4(-1.2, -0.55, 0.17, 0.06), vec4(0.0, -0.72, 0.17, 0.06), vec4(1.2, -0.55, 0.17, 0.06),   // 바 의자의 앉는 자리. 세 번째(x 0)가 내가 앉은 자리라 보는 자리(z -0.75) 바로 아래에 둔다
+      vec4(-2.4, -0.55, 0.03, 0.68), vec4(-1.2, -0.55, 0.03, 0.68), vec4(0.0, -0.72, 0.03, 0.68), vec4(1.2, -0.55, 0.03, 0.68),   // 바 의자의 다리
       vec4(1.8, -2.6, 0.42, 0.04), vec4(-1.6, -3.6, 0.42, 0.04), vec4(1.8, -2.6, 0.045, 0.7), vec4(-1.6, -3.6, 0.045, 0.7),       // 둥근 탁자
       vec4(1.05, -2.45, 0.21, 0.44), vec4(2.55, -2.8, 0.21, 0.44), vec4(-2.35, -3.5, 0.21, 0.44), vec4(-1.95, -4.45, 0.21, 0.44)); // 낮은 의자
     const float CB[18] = float[18](1.0, 1.0, 0.68, 0.68, 0.68, 0.68, 0.0, 0.0, 0.0, 0.0, 0.7, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
@@ -1125,21 +1141,42 @@
         col = rain(ro, rd, t, col);
         col = mix(col, skyBase(0.15) * 0.8, 0.07 * (0.3 + 0.7 * uWet) * (1.0 - g.z) * step(0.5, dot(g, g) + float(uCam.z < ZA))) * (1.0 - 0.2 * g.w) + add;   // 유리의 김과 방울 가장자리
       }
+      if (uDrop.w > 0.5) {                            // 눈앞의 빗방울: 뒤 풍경이 거꾸로 꺾여 비치고(굴절), 가장자리는 하늘을 되비추며, 위쪽에 작은 반짝임
+        const float R = 0.022;                        // 렌즈 바로 앞이라 크게 보이도록 실제 빗방울보다 크게 둔다
+        vec3 rc = normalize(uFwd + uv.x * uTan * uRight + uv.y * uTan * uUp), oc = uCam - uDrop.xyz;
+        float b = dot(oc, rc), d = sqrt(max(dot(oc, oc) - b * b, 0.0)), pix = -b * 2.0 * uTan / uRes.y, a = clamp((R - d) / pix + 0.5, 0.0, 1.0);
+        if (a > 0.0 && b < 0.0) {
+          float td = -b - sqrt(max(R * R - d * d, 0.0)); vec3 n = normalize(oc + rc * td), rf = reflect(rc, n), tq;
+          float fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(-rc, n), 0.0, 1.0), 5.0), t3;
+          vec3 inner = trace(uDrop.xyz, normalize(rc - 1.7 * (n + rc * dot(-rc, n))), t3);       // 공 렌즈처럼 바깥쪽 풍경이 안쪽으로 뒤집혀 들어온다
+          vec3 dc = inner * 0.9 * (1.0 - fr) + skyBase(max(rf.y, 0.05)) * 0.9 * fr + vec3(1.0, 0.95, 0.85) * pow(max(dot(rf, normalize(vec3(-0.3, 0.85, -0.4))), 0.0), 120.0) * (0.6 + 2.0 * lampOn());
+          col = mix(col, dc, a);
+        }
+      }
       col = 1.0 - exp(-col * uExpo);
       col = pow(col, vec3(0.4545)) * (1.0 - 0.14 * dot(uv, uv));
       frag = vec4(col, 1.0);
     }`;
 
-  const prog = gl.createProgram();
+  // 셰이더는 백그라운드에서 번역하게 두고(KHR_parallel_shader_compile) 끝났는지만 매 프레임 묻는다. 결과를 바로 물으면 번역이 끝날 때까지 페이지 전체가 멈춘다.
+  // Windows(ANGLE, Direct3D)에서는 이 셰이더 번역이 수십 초 걸릴 수 있어, 그동안 첫 화면조차 뜨지 않고 멈춘 것처럼 보였다(추정). 이제 손글씨는 그동안에도 쓸 수 있다
+  const prog = gl.createProgram(), pext = gl.getExtension('KHR_parallel_shader_compile'), shs = [];
   for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
     const sh = gl.createShader(type);
-    gl.shaderSource(sh, src); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-    gl.attachShader(prog, sh);
+    gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(prog, sh); shs.push(sh);
   }
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
+  let ready = false;
+  function initProgram() {                          // 번역이 끝난 뒤 한 번: 실패면 안내 문구로 바꾸고, 성공이면 프로그램을 쓰고 텍스처 자리를 정한다
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error(shs.map(sh => gl.getShaderInfoLog(sh)).join('\n') + gl.getProgramInfoLog(prog));
+      document.body.classList.add('nogl'); return false;
+    }
+    gl.useProgram(prog);
+    gl.uniform1i(u('uSign'), 0);
+    gl.uniform1f(u('uReal'), REAL ? 1 : 0); gl.uniform1i(u('uPlate'), REAL ? 1 : 0);
+    return true;
+  }
   const loc = {}, u = name => loc[name] || (loc[name] = gl.getUniformLocation(prog, name));
 
   // 그림 한 장(2048x2048)에 간판 열여섯 개, 메뉴판, 사진 네 장을 모아 텍스처로 넘긴다. 아래 좌표는 절반 크기(1024) 기준이다
@@ -1214,8 +1251,6 @@
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(u('uSign'), 0);
-  gl.uniform1f(u('uReal'), REAL ? 1 : 0); gl.uniform1i(u('uPlate'), REAL ? 1 : 0);
   if (REAL) {
     const pt = gl.createTexture(), im = new Image();
     const bind = fill => {
@@ -1265,9 +1300,17 @@
   }
   let q = Math.min(window.devicePixelRatio || 1, 1.5), w = 0, h = 0;
   const START = VIEWS.length > 2 ? 2 : 0;                        // 웅덩이에서 시작해 하늘, 창가 자리로 옮겨 간다
-  let view = START, tView = 1, viewDur = 1.8, from = null, look = [0, 0], zoom = 1;
+  let boost = false, view = START, tView = 1, viewDur = 1.8, from = null, look = [0, 0], zoom = 1, sLook = [0, 0], sZoom = 1, glide = [0, 0], dragV = [0, 0], dragT = 0;   // sLook, sZoom: 화면에 쓰는 값. 끌거나 휠을 돌린 목표(look, zoom)를 짧게 뒤따라가 움직임이 부드럽다. glide: 손을 뗀 뒤 남는 회전 속도
+  // 첫 장면의 멈춘 빗방울: 시작 시점에서 0.5 m 앞, 화면의 왼쪽 위(가로 반폭의 62% 왼쪽, 세로 반높이의 80% 위)에 둔다.
+  // 화면 비율에 맞춰 자리를 잡으므로 세로로 긴 휴대폰 화면에서도 화면 안에 있다. 비가 풀리면 다른 빗방울과 함께 떨어져 화면 밖으로 사라진다
+  const dropAt = () => { const v = VIEWS[START], cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sn = Math.sin(v.pitch), tv = tanOf(v), th = tv * w / h;
+    return [0, 1, 2].map(i => v.pos[i] + 0.5 * [sy * cp, sn, cy * cp][i] - 0.5 * 0.62 * th * [cy, 0, -sy][i] + 0.5 * 0.8 * tv * [-sy * sn, cp, -cy * sn][i]); };
+  let dropY = 0;
+  // 들어오는 장면(웅덩이 → 하늘 → 창가 자리) 동안 시점이 지나는 가게 쪽(가게 앞 차선 z 5.2, 가게 앞 인도)에는 차와 행인을 두지 않는다. 장면이 끝난 뒤에도
+  // 그 구간 안에 있던 것은 구간을 벗어날 때까지 숨겨 둔다(창가 자리에서 갑자기 나타나 보이지 않도록 화면 밖에서 다시 나타난다)
+  const keepOff = { car: [], walk: [] }; let traffic = null;     // traffic: 시험용, 마지막 프레임의 차와 행인
   let cur = { pos: VIEWS[START].pos.slice(), yaw: VIEWS[START].yaw, pitch: VIEWS[START].pitch, tan: tanOf(VIEWS[START]) };
-  let T = 0, sp = 0, fall = 0, drift = 0, flash = -1e9, last = 0, resume = 1, slowSum = 0, slowN = 0, redo = false;
+  let T = 0, sp = 0, fall = 0, drift = 0, flash = 1e9, thunderIn = -1, boltT = 0, last = 0, resume = 1, slowSum = 0, slowN = 0, redo = false;
   let shown = false, warm = false, tour = null, free = false;      // shown: 장면을 그리는 중, tour: 들어오는 장면 진행 중, free: 다 들어와서 스페이스로 멈출 수 있음
   const T1 = 2.4, T2 = 6.0, T3 = 6.5, wx = { rain: S.rain, fog: S.fog, wind: S.wind };   // T1 웅덩이에서 하늘로 출발, T2 다 빨라짐, T3 창가 자리로 출발
   let wxClock = 0, wxNext = 1e9;
@@ -1286,7 +1329,9 @@
                   wind: Math.min(0.6, c.wind_speed_10m / 40), storm: code >= 95, code };
       }).catch(() => {});
   }
-  let nextBolt = performance.now() + 40000 + Math.random() * 60000;
+  // 번개 시계: flash 는 번개가 친 뒤 흐른 시간(초), boltT 는 다음 번개까지 재는 시간(초). 둘 다 시간이 멈춘 동안은 늘지 않아,
+  // 멈춘 동안에는 번개가 치지 않고, 번개가 번쩍이는 순간에 멈추면 그 밝기로 서 있다. 천둥도 같은 시계로 늦게 따라온다
+  let nextBolt = 40 + Math.random() * 60;
   const clearTo = () => (1 - sm(S.rain / 0.3)) * (1 - sm(S.fog / 0.6));     // 비와 안개가 없으면 하늘이 갠다
   let clear = clearTo(), wet = S.rain, damp = Math.min(1, S.rain * 4);     // 하늘이 갠 정도, 유리에 남은 물, 바닥의 젖은 정도
 
@@ -1298,7 +1343,7 @@
   function setView(i, dur) {
     const t = VIEWS[i];
     from = { ...cur, pos: cur.pos.slice(), yaw: t.yaw + Math.atan2(Math.sin(cur.yaw - t.yaw), Math.cos(cur.yaw - t.yaw)) };   // 가까운 쪽으로 돈다
-    view = i; tView = 0; viewDur = dur || 1.8; look = [0, 0]; zoom = 1;
+    view = i; tView = 0; viewDur = dur || 1.8; look = [0, 0]; zoom = 1; glide = [0, 0]; boost = false;
   }
 
   // 저사양 판정: 첫 화면(손글씨)이 떠 있는 동안 가려진 캔버스 한쪽 1/4 에 비 오는 창가 장면을 몇 장 그려 걸린 시간을 잰다.
@@ -1328,24 +1373,27 @@
     }
   }
   function frame(now) {
+    if (!ready) { last = now; if (pext && !gl.getProgramParameter(prog, pext.COMPLETION_STATUS_KHR)) { requestAnimationFrame(frame); return; } if (!initProgram()) return; ready = true; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!shown && warm) { if (!bench.done && now > 800) benchStep(now); requestAnimationFrame(frame); return; }  // 글씨를 쓰는 동안에는 장면을 그리지 않는다. 처음 한 장만 미리 그려 둔다
     warm = true;
     if (redo) { redo = false; resize(); }
+    if (dropY > -1) dropY -= FALL * sp * dt;                      // 다른 빗방울과 같은 속도로 떨어진다(비가 멈춰 있으면 같이 멈춰 있다)
+    const DROP = dropAt(); gl.uniform4f(u('uDrop'), DROP[0], DROP[1] + dropY, DROP[2], VIEWS.length > 2 && !free && dropY > -1 ? 1 : 0);
     if (tour) {                                                   // 들어오는 장면: 멈춰 있던 비가 웅덩이에서 금방 흐르기 시작하고, 나머지는 하늘로 올라가는 동안 빨라진다. 그다음 창가 자리로
       const s = (now - tour.at) / 1000, far = VIEWS.length > 2;
       S.speed = s < T1 ? 0.4 * s / T1 : 0.4 + 0.6 * sm((s - T1) / (T2 - T1));
       if (tour.step === 0 && s > T1) { tour.step = 1; if (far) setView(1, T2 - T1 + 0.4); }
-      else if (tour.step === 1 && s > T3) { tour.step = 2; if (far) setView(0, 4); document.body.classList.add('arrived'); if (window.music) window.music.arrive(); }
+      else if (tour.step === 1 && s > T3) { tour.step = 2; if (far) { setView(0, 4); boost = true; } document.body.classList.add('arrived'); if (window.music) window.music.arrive(); }
       else if (tour.step === 2 && tView >= 1) { tour = null; free = true; document.body.classList.add('free'); wxNext = 1 + Math.random() * 2; }
     }
     if (free) {
       freeT += dt;
       if (freeT > SYNC_AT && performance.now() - seoulAt > 15 * 60000) fetchSeoul();          // 앉고 3분 뒤 서울 날씨를 받아 서서히 옮겨 가고, 그 뒤로 15분마다 새로 받는다
     }
-    {                                                                // 시계는 지금 서울 시각을 따라간다. 멈췄다 풀면 밀린 만큼 서서히 따라잡는다
+    {                                                                // 시계는 지금 서울 시각을 따라간다. 시간을 멈추면 시계, 밝기, 건물 불빛도 그 시각에 멈추고, 풀면 밀린 만큼을 몇 초에 걸쳐 따라잡는다(시간 상수 1.5초)
       const d = wrap(seoulHour() - S.hour + 12, 24) - 12;
-      S.hour = wrap(S.hour + d * (1 - Math.exp(-dt * Math.abs(sp) / 4)), 24);
+      S.hour = wrap(S.hour + d * (1 - Math.exp(-dt * Math.abs(sp) / 1.5)), 24);
       if (seoul) { wx.rain = seoul.rain; wx.fog = seoul.fog; wx.wind = (Math.sign(S.wind) || 1) * seoul.wind; }
     }
     if (free) {                                                   // 날씨는 장면 속 시간으로 두세 시간에서 다섯 시간마다 저절로 바뀐다: 가끔 비가 그치고, 아니면 세기가 달라진다
@@ -1358,22 +1406,33 @@
       const k = 1 - Math.exp(-dt * Math.abs(sp) / 25);              // 바뀔 때는 장면 속 시간으로 한 시간쯤에 걸쳐 서서히
       for (const key in wx) { S[key] += (wx[key] - S[key]) * k; if (Math.abs(wx[key] - S[key]) < 0.004) S[key] = wx[key]; }
     }
-    sp += (S.speed - sp) * (1 - Math.exp(-dt * 5));               // 시간은 서서히 느려지고 서서히 풀린다
+    // 시간은 0.5초에 걸쳐 일정하게 느려지고 일정하게 풀린다. 전에는 지수로 다가가(시간 상수 0.2초) 빗줄기는 0.2초쯤에 사라지는데
+    // 방울은 거의 1초 동안 느리게 기어가다 멈춰, 빗줄기와 방울이 서로 다른 때에 멈추는 것처럼 보였다
+    sp += clamp(S.speed - sp, -2 * dt, 2 * dt);
     if (Math.abs(S.speed - sp) < 1e-3) sp = S.speed;
     T += dt * sp;
     const gust = S.wind * 4 + (0.5 * Math.sin(T * 0.23) + 0.3 * Math.sin(T * 0.61)) * (0.3 + Math.abs(S.wind));   // 바람은 조금씩 세졌다 약해진다
     fall = wrap(fall + FALL * dt * sp, 1024 * CELL[1]);
     drift = wrap(drift + gust * dt * sp, 1024 * CELL[0]);
-    if (now > nextBolt) { if (S.rain > 0.45 && S.speed !== 0 && (!seoul || seoul.storm)) bolt(); nextBolt = now + 50000 + Math.random() * 130000; }      // 번개는 아주 가끔 저절로 친다
+    if (S.speed !== 0) { boltT += dt; flash += dt; if (thunderIn >= 0 && flash >= thunderIn) { thunderIn = -1; thunder(); } }
+    if (boltT > nextBolt) { if (S.rain > 0.45 && (!seoul || seoul.storm)) bolt(); nextBolt = boltT + 50 + Math.random() * 130; }      // 번개는 아주 가끔 저절로 친다
 
     const v = VIEWS[view], vt = REAL ? Math.min(tanOf(v), 1.05 * h / w) : tanOf(v);
     if (REAL) {                                                   // 사진 밖이 보이지 않게 둘러보는 범위를 묶는다
       const yl = Math.max(0, Math.atan(1.1) - Math.atan(vt / zoom * w / h));
       look[0] = clamp(look[0], -yl, yl); look[1] = clamp(look[1], -0.3 - v.pitch, Math.max(0, Math.atan(0.68) - Math.atan(vt / zoom)) - v.pitch);
     }
-    tView = Math.min(1, tView + dt / viewDur);
+    if (!pts.size && (glide[0] || glide[1])) {                    // 손을 뗀 뒤에도 조금 더 돌다가 멎는다
+      look[0] += glide[0] * dt; look[1] = clamp(look[1] + glide[1] * dt, -1.45 - v.pitch, 1.5 - v.pitch);
+      const f = Math.exp(-dt * 5); glide = Math.hypot(glide[0] * f, glide[1] * f) < 0.01 ? [0, 0] : [glide[0] * f, glide[1] * f];
+    }
+    const ks = 1 - Math.exp(-dt * 25);                            // 목표를 0.04 초 시간 상수로 뒤따른다
+    sLook[0] += (look[0] - sLook[0]) * ks; sLook[1] += (look[1] - sLook[1]) * ks; sZoom *= Math.exp((Math.log(zoom) - Math.log(sZoom)) * ks);
+    // 들어오는 장면의 마지막(하늘 → 창가 자리): 창유리(z 0.6)를 지나는 때는 이 이동의 거의 한가운데(tView 약 0.51)다. 그 뒤로는 시간을 최대 1.3배로 흘려
+    // 창을 지난 다음 자리까지 조금 더 빨리 닿게 한다. 0.5 ~ 0.62 사이에서 서서히 빨라져 속도가 툭 바뀌지 않는다(뒤 절반 2초 → 약 1.6초)
+    tView = Math.min(1, tView + dt / viewDur * (boost ? 1 + 0.3 * sm((tView - 0.5) / 0.12) : 1));
     const e = tView * tView * (3 - 2 * tView), a = from || cur;
-    cur = { pos: a.pos.map((x, i) => mix(x, v.pos[i], e)), yaw: mix(a.yaw, v.yaw + look[0], e), pitch: mix(a.pitch, v.pitch + look[1], e), tan: mix(a.tan, vt / zoom, e) };
+    cur = { pos: a.pos.map((x, i) => mix(x, v.pos[i], e)), yaw: mix(a.yaw, v.yaw + sLook[0], e), pitch: mix(a.pitch, v.pitch + sLook[1], e), tan: mix(a.tan, vt / sZoom, e) };
     const cy = Math.cos(cur.yaw), sy = Math.sin(cur.yaw), cp = Math.cos(cur.pitch), sn = Math.sin(cur.pitch);
 
     const hr = S.hour, day = Math.min(sm((hr - 5.2) / 2.6), 1 - sm((hr - 17.4) / 2.8));
@@ -1387,13 +1446,16 @@
     gl.uniform3f(u('uSunD'), sun[0] / sl, sun[1] / sl, sun[2] / sl);
     gl.uniform3f(u('uSunC'), sunI, sunI * mix(0.5, 0.9, sunHi), sunI * mix(0.25, 0.74, sunHi));      // 한낮에도 조금 따뜻한 햇빛
     gl.uniform1f(u('uClear'), clear); gl.uniform1f(u('uWet'), wet); gl.uniform1f(u('uDamp'), damp);
-    const k = SHUTTER * Math.abs(sp), since = (now - flash) / 1000;
+    const k = SHUTTER * Math.abs(sp), since = flash;
     gl.uniform2f(u('uRes'), canvas.width, canvas.height);
     gl.uniform3fv(u('uCam'), cur.pos);
     gl.uniform3f(u('uFwd'), sy * cp, sn, cy * cp); gl.uniform3f(u('uUp'), -sy * sn, cp, -cy * sn); gl.uniform3f(u('uRight'), cy, 0, -sy);
     gl.uniform1f(u('uTan'), cur.tan); gl.uniform1f(u('uPix'), cur.tan / canvas.height);
-    if (flick !== null) {                                            // 전등 깜빡임 (예전 카페 페이지의 순서와 간격 그대로)
-      const fs = flickState((now - flick) / 1000); if (!fs) flick = null; else { bulbTo = fs[0]; roomTo = fs[1]; }
+    holdSfx(S.speed === 0);
+    if (flick !== null) {                                            // 전등 깜빡임 (예전 카페 페이지의 순서와 간격 그대로). 시간이 멈춘 동안에는 그 상태(꺼져 있으면 꺼진 채)로 서 있다가 풀면 이어 간다
+      const was = flick; if (S.speed !== 0) flick += (now - flickAt) / 1000; flickAt = now;
+      if (was < 5.36 && flick >= 5.36) sfx('images/flicker_on.mp3', 0.8);     // 켜지는 소리도 같은 시계로 낸다
+      const fs = flickState(flick); if (!fs) flick = null; else { bulbTo = fs[0]; roomTo = fs[1]; }
     }
     if (flick === null) { bulbTo = 1; roomTo = 1; }
     bulbV += (bulbTo - bulbV) * (1 - Math.exp(-dt / (bulbTo > bulbV ? 0.05 : 0.1)));   // 켜질 때 0.15초, 꺼질 때 0.3초쯤에 걸쳐
@@ -1405,7 +1467,11 @@
     gl.uniform1f(u('uRain'), S.rain); gl.uniform1i(u('uRainN'), bench.lite ? 32 : 56); gl.uniform1f(u('uFog'), S.fog); gl.uniform1f(u('uDay'), day);
     gl.uniform1f(u('uHour'), hr);
     gl.uniform1f(u('uLit'), mix(mix(0.62, 0.92, day), 0.88, late * (1 - day)));
-    const pd = passDelta();
+    // 녹음 속 차는 녹음 재생 위치를 시계로 쓰는데, 녹음은 시간을 멈춰도 계속 재생된다. 그래서 멈추는 동안 장면 시간보다 앞서 간 만큼(lag)을 빼서
+    // 차가 장면 시간에 맞춰 서서히 서고 서서히 다시 달리게 한다(전에는 멈출 때 혼자 달리다 서고, 풀면 멈춘 시간만큼 건너뛰었다).
+    // 앞서 간 만큼은 차가 길에 없고 다음 차례도 멀 때(30초 넘게 남았을 때)에만 0 으로 되돌려, 보이는 차가 갑자기 생기거나 사라지지 않게 한다
+    const pd0 = passDelta(); if (pd0 !== null) { pass.lag += dt * (1 - sp); if (!pass.on && pd0 < -30 && pd0 - pass.lag < -30) pass.lag = 0; }
+    const pd = pd0 === null ? null : pd0 - pass.lag;
     const cars = CARS.map((c, i) => {                             // 지나갈 때마다 차종과 색과 속도를 새로 뽑는다. 다섯 대에 한 대는 택시
       const m = mover(c, i, n => 7.5 + 4 * rnd(n * 3.7 + i * 5 + 2)), taxi = rnd(m.n * 2.3 + i * 7 + 6) < 0.2;
       if (i === (pass.on ? pass.lane : outside ? 0 : 1) && pd !== null && m.v[3]) {     // 녹음 속 차와 같은 차선을 쓰는 차는, 길을 따라 달리는 동안이 그 차와 겹치는 바퀴를 쉰다
@@ -1415,6 +1481,8 @@
       const ty = CAR_TYPES[taxi ? 0 : Math.floor(rnd(m.n * 5.3 + i * 11 + 3) * 4)], co = taxi ? [0.5, 0.2, 0.02] : CAR_COLORS[Math.floor(rnd(m.n * 9.1 + i * 3 + 4) * CAR_COLORS.length)];
       return { v: m.v, s: ty.slice(0, 4), c: [...co, ty[4]], k: [ty[5], ty[6], taxi ? 1 : 0, 0] };
     });
+    cars.forEach((c, i) => { const near = Math.abs(c.v[1] - 5.2) < 0.6 && Math.abs(c.v[0]) < 12;
+      keepOff.car[i] = near && (!free || keepOff.car[i]); if (keepOff.car[i]) c.v = [c.v[0], c.v[1], c.v[2], 0]; });
     let pc = { v: [0, 0, 1, 0], s: [1, 0, 0, 0], c: [0, 0, 0, 0], k: [0, 0, 0, 0] };
     if (pd !== null && Math.abs(pd) < PASS_SPAN) {               // 녹음 속 차: 소리가 가장 큰 순간 보는 자리 앞을 지난다. 차종과 색은 지날 때마다 새로 뽑는다
       if (!pass.on) {                                             // 가게 안에서는 길 건너 차선(z 8.8, -x 방향), 밖에서는 바로 아래 차선이 화면 밖이라 가게 앞 차선(z 5.2, +x 방향)으로 가게 앞을 지난다
@@ -1425,7 +1493,7 @@
       const ty = CAR_TYPES[taxi ? 0 : Math.floor(rnd(pass.seed + 2) * 4)], co = taxi ? [0.5, 0.2, 0.02] : CAR_COLORS[Math.floor(rnd(pass.seed + 3) * CAR_COLORS.length)];
       if (Math.abs(x) < 37) pc = { v: [x, pass.lane ? 8.8 : 5.2, dir, 1], s: ty.slice(0, 4), c: [...co, ty[4]], k: [ty[5], ty[6], taxi ? 1 : 0, 0] };
     } else pass.on = false;
-    if (Math.abs(sp) < 0.02 && pass.last) pc = pass.last;         // 시간이 멈추면 차도 그 자리에 선다
+    if (sp === 0 && pass.last) pc = pass.last;                    // 완전히 멈춘 동안은 녹음 시계의 잔떨림(수 ms)까지 없애고 그 자리에 세운다. 앞서 간 만큼은 lag 에 쌓여 풀어도 건너뛰지 않는다
     pass.last = pc; cars.push(pc);
     // 행인 넷: 가게 앞 인도에 둘, 길 건너 인도에 둘. 길을 60 m 걷고 gap m 만큼 쉬었다가 다시 나타나며, 나타날 때마다 외투와 우산 색과 키를 새로 뽑는다
     const walk = WALK.map(wk => {
@@ -1434,6 +1502,9 @@
       const on = wk.on && s >= 0 && s <= 60;
       return { v: [(s - 30) * wk.dir, wk.z, wk.dir, s * Math.PI * 2 / (1.1 + 0.25 * wk.v)], c: [wk.c[0], wk.c[1], wk.c[2], on ? (wk.umb ? 2 : 1) : 0], d: wk.d };
     });
+    walk.forEach((w, i) => { const near = w.v[1] < 3 && Math.abs(w.v[0]) < 9;
+      keepOff.walk[i] = near && (!free || keepOff.walk[i]); if (keepOff.walk[i]) w.c = [w.c[0], w.c[1], w.c[2], 0]; });
+    traffic = { cars: cars.map(c => c.v), walk: walk.map(w => [...w.v.slice(0, 2), w.c[3]]) };
     if (cafe.pose) { const p = cafe.pose; walk.forEach((w, i) => { w.c = [...w.c]; w.c[3] = i ? 0 : 1; });     // 시험용: 한 사람을 정한 자리, 방향, 머리 모양으로 세운다
       walk[0].v = [p.x, 1.7, p.dir, 0.6]; walk[0].d = [p.st, 1, 0, 0]; walk[0].c[0] = 0; }
     gl.uniform4fv(u('uWalk'), walk.flatMap(w => w.v)); gl.uniform4fv(u('uWalkC'), walk.flatMap(w => w.c)); gl.uniform4fv(u('uWalkD'), walk.flatMap(w => w.d));
@@ -1446,12 +1517,17 @@
     if (ac && ac.state === 'running') {             // 가게 안에서는 빗소리가 먹먹하고, 시간이 멈추면 모든 소리가 잦아든다
       const indoor = sm((ZA - cur.pos[2]) * 2 + 0.5), live = Math.min(1, Math.abs(sp)), at = ac.currentTime;
       const pour = Math.pow(S.rain, 1.5) * live;
-      if (recGain || recEl) {                       // 바깥은 녹음. 가게 안으로 들어올수록 녹음은 먹먹해지며 줄고, 예전 합성음(가게 안 크기)이 이어받는다
-        if (recGain) { recGain.gain.setTargetAtTime(pour * recLevel * (1 - indoor), at, 0.1); recLp.frequency.setTargetAtTime(mix(18000, 1500, indoor), at, 0.1); }
+      if (rumbleLive) rumbleLive.gain.setTargetAtTime(live, at, 0.05);
+      if (recBuf && T >= nextSiren) { nextSiren = T + 7200; siren(); }
+      // 바깥은 녹음. 가게 안으로 들어올수록 녹음은 먹먹해지며 바깥의 15% 까지 줄고, 예전 합성음(가게 안 크기)과 섞인다. 둘 다 pour(비 세기 x 시간 흐름)를 곱하므로
+      // 가게 안에서 둘의 비율은 늘 같고, 시간을 멈추면 둘 다 함께 잦아든다
+      const recMix = pour * recLevel * mix(1, 0.15, indoor);
+      if (recGain || recEl) {
+        if (recGain) { recGain.gain.setTargetAtTime(recMix, at, 0.1); recLp.frequency.setTargetAtTime(mix(18000, 1500, indoor), at, 0.1); }
         else {
           let a = recEl[recCur]; const b = recEl[1 - recCur];
           if (a.duration && a.currentTime > a.duration - 0.06) { b.volume = a.volume; b.play().catch(() => {}); a.pause(); a.currentTime = REC_LOOP; recCur = 1 - recCur; a = b; }
-          a.volume = clamp(pour * recLevel * (1 - indoor), 0, 1);
+          a.volume = clamp(recMix, 0, 1);
         }
         rainGain.gain.setTargetAtTime(pour * 0.14 * indoor, at, 0.1);
       } else rainGain.gain.setTargetAtTime(pour * mix(0.5, 0.14, indoor), at, 0.1);
@@ -1461,25 +1537,43 @@
     }
 
     if (window.music && window.music.level) window.music.level(sm((ZA - cur.pos[2]) * 2 + 0.5));   // 음악은 가게 안에서 크고 밖에서 작다. 창을 넘나드는 순간에 바뀐다. 음악 스크립트가 돌기 전에는 window.music 이 id 가 music 인 요소라 level 을 확인한다
+    const pl = S.speed ? 'Stop time' : 'Let time flow'; if (pauseLink.textContent !== pl) pauseLink.textContent = pl;   // 멈춤 글자는 실제 시간 흐름을 따른다(스페이스, 글자 누르기 모두)
     slowSum += dt; slowN++;                                       // 느린 기기에서는 해상도를 낮춘다
-    if (slowN === 30) { if (slowSum / slowN > 0.026 && q > 0.45) { q *= 0.8; redo = true; } slowSum = slowN = 0; }   // 크기는 다음 장면을 그리기 직전에 바꾼다. 그린 뒤에 바꾸면 캔버스가 지워진 채로 한 장 보여 화면이 검게 깜빡였다
+    // 해상도를 바꾸면(캔버스 크기 변경) 80~130 ms 동안 화면이 멈춘다(Retina 크기 시험에서 긴 작업으로 잡힘). 들어오는 장면(웅덩이 → 하늘 → 창을 지나 자리) 도중에
+    // 바뀌면 움직이던 화면이 툭 끊겨 보이므로, 다 들어와 앉은 뒤(free)에만 바꾼다. 들어오는 동안의 해상도는 첫 화면에서 잰 값(bench)으로 정해 둔다
+    if (slowN === 30) { if (free && slowSum / slowN > 0.026 && q > 0.45) { q *= 0.8; redo = true; } slowSum = slowN = 0; }   // 크기는 다음 장면을 그리기 직전에 바꾼다. 그린 뒤에 바꾸면 캔버스가 지워진 채로 한 장 보여 화면이 검게 깜빡였다
     requestAnimationFrame(frame);
   }
 
   // 조작: 스페이스로 시간을 멈추고 다시 흐르게 한다. 가게 안에 앉은 뒤에는 끌어서 둘러보고 휠로 확대하며, 액자를 누르면 사진을 크게 본다
   const togglePause = () => { if (S.speed) { resume = S.speed; S.speed = 0; } else S.speed = resume; };
-  const bolt = () => {
-    flash = performance.now();
-    if (ac && ac.state === 'running') {             // 천둥은 조금 늦게 따라온다
-      const t0 = ac.currentTime + 0.6 + Math.random() * 1.6, g = rumble.gain;
+  // 시간 멈춤: 스페이스 말고도 왼쪽 위 Step outside 아래 글자를 눌러 멈추고 다시 흐르게 한다(휴대폰에는 스페이스가 없다)
+  const pauseLink = document.getElementById('pauseLink'); pauseLink.addEventListener('click', e => { e.preventDefault(); if (free) togglePause(); });
+  const bolt = () => { flash = 0; thunderIn = 0.6 + Math.random() * 1.6; };      // 천둥은 0.6~2.2초 늦게 따라온다
+  const thunder = () => {
+    if (ac && ac.state === 'running') {
+      const t0 = ac.currentTime, g = rumble.gain;
       g.cancelScheduledValues(t0); g.setValueAtTime(0.0001, t0); g.exponentialRampToValueAtTime(1.2, t0 + 0.12); g.exponentialRampToValueAtTime(0.0001, t0 + 4);
     }
   };
   // 소리. 빗소리와 천둥은 잡음을 걸러서 직접 만들고, 가게 안 소리와 새소리는 예전 카페 페이지의 녹음을 쓴다
-  let ac = null, rainGain, rainLp, rumble, cafeA, parkA, recGain = null, recLp, recLevel = 0, probe = null, recEl = null, recCur = 0;
+  let ac = null, rainGain, rainLp, rumble, rumbleLive, cafeA, parkA, recGain = null, recLp, recLevel = 0, probe = null, recEl = null, recCur = 0;
   let recT0 = -1, recDur = 0;
+  // 사이렌: 녹음의 처음 한 번(0~61초)에 사이렌이 지나가고, 반복 구간에는 사이렌이 없다. 그 뒤로는 장면 시간으로 두 시간마다 한 번,
+  // 녹음 41.5~60.5초(사이렌이 지나가는 구간, 빗소리 포함)를 반복 구간 위에 1.5초씩 같은 세기로 겹쳐 바꿔 끼운다(그동안 반복 구간은 잠시 내려 둔다).
+  // 녹음과 같은 길(recLp, recGain)을 지나므로 가게 안에서는 먹먹하고 작게 들리고, 시간을 멈추면 함께 잦아든다. 장면 시간은 시간을 멈춘 동안 흐르지 않는다
+  let recBuf = null, loopG = null, nextSiren = 7200;
+  function siren() {
+    if (!recBuf || !loopG) return;
+    const a = 41.5, len = 19, X = 1.5, t0 = ac.currentTime + 0.05, N = 64, up = new Float32Array(N), dn = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const t = i / (N - 1) * Math.PI / 2; up[i] = Math.sin(t); dn[i] = Math.cos(t); }
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = recBuf; g.gain.value = 0; src.connect(g); g.connect(recLp);
+    g.gain.setValueCurveAtTime(up, t0, X); g.gain.setValueCurveAtTime(dn, t0 + len - X, X);
+    loopG.gain.setValueCurveAtTime(dn, t0, X); loopG.gain.setValueCurveAtTime(up, t0 + len - X, X);
+    src.start(t0, a, len); src.onended = () => g.disconnect();
+  }
   // 녹음 속 차 소리: 파일 106.6초에 가장 크고(바탕 빗소리보다 약 7.6 dB), 소리가 오른쪽에서 왼쪽으로 옮겨 간다. 이 순간 차 한 대가 반드시 지나간다
-  const PASS_AT = 106.6, PASS_SPAN = 9, pass = { n: 0, on: false, v: 9, x: 0, lane: 1, last: null };
+  const PASS_AT = 106.6, PASS_SPAN = 9, pass = { n: 0, on: false, v: 9, x: 0, lane: 1, last: null, lag: 0 };
   function recPos() {                                             // 녹음이 지금 몇 초를 재생하는지. 소리를 아직 안 켰으면 -1
     if (recGain && recT0 >= 0) { let p = ac.currentTime - recT0; if (p >= recDur) p = REC_LOOP + (p - REC_LOOP) % (recDur - REC_LOOP); return p; }
     if (recEl && recEl[recCur].duration) return recEl[recCur].currentTime;
@@ -1506,8 +1600,8 @@
       rainGain = ac.createGain(); rainGain.gain.value = 0;
       src.connect(hp); hp.connect(rainLp); rainLp.connect(rainGain); rainGain.connect(ac.destination); rainGain.connect(probe);
       low.type = 'lowpass'; low.frequency.value = 110;
-      rumble = ac.createGain(); rumble.gain.value = 0.0001;
-      src.connect(low); low.connect(rumble); rumble.connect(ac.destination);
+      rumble = ac.createGain(); rumble.gain.value = 0.0001; rumbleLive = ac.createGain();     // rumbleLive: 빗소리처럼 시간이 멈추면 천둥도 들리지 않게 한다
+      src.connect(low); low.connect(rumble); rumble.connect(rumbleLive); rumbleLive.connect(ac.destination);
       src.start();
       recLp = ac.createBiquadFilter(); recLp.type = 'lowpass'; recLp.frequency.value = 18000;
       if (location.protocol === 'file:') {                        // 파일을 바로 열면 fetch 가 막힌다. audio 요소 둘을 번갈아 틀어 64초 뒤 구간을 돌린다(먹먹하게 하는 필터는 못 쓴다)
@@ -1520,7 +1614,7 @@
         recLevel = 0.12 / Math.max(1e-4, Math.sqrt(e * 4 / d.length));  // 합성음의 바깥 크기(실효값 약 0.15)보다 조금 작게
         const s = ac.createBufferSource(), lim = ac.createDynamicsCompressor(); s.buffer = buf; s.loop = true; recGain = ac.createGain(); recGain.gain.value = 0;
         lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = 0.01; lim.release.value = 0.3;     // 가끔 지나가는 사이렌이 튀지 않게
-        s.connect(recLp); recLp.connect(recGain); recGain.connect(lim); lim.connect(ac.destination); lim.connect(probe);
+        recBuf = buf; loopG = ac.createGain(); s.connect(loopG); loopG.connect(recLp); recLp.connect(recGain); recGain.connect(lim); lim.connect(ac.destination); lim.connect(probe);
         s.loopStart = Math.min(REC_LOOP, buf.duration - 1); s.loopEnd = buf.duration; s.start(); recT0 = ac.currentTime; recDur = buf.duration;
       }).catch(() => {});
       cafeA = new Audio('images/cafe_ambience.mp3'); parkA = new Audio('images/park_ambience.mp3');
@@ -1529,13 +1623,24 @@
     ac.resume(); cafeA.play().catch(() => {}); parkA.play().catch(() => {}); if (recEl) recEl[recCur].play().catch(() => {});
   }
   window.addEventListener('keydown', e => { if (e.code === 'Space' && free && document.getElementById('note').hidden) { e.preventDefault(); togglePause(); } });   // 방명록을 쓰는 동안에는 받지 않는다
-  const pts = new Map(); let pinch = 0;
-  canvas.addEventListener('pointerdown', e => { if (!free || outside) return; canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; canvas.classList.add('drag'); });
+  const pts = new Map(); let pinch = 0;     // 밖(Step outside)에서는 끌어서 둘러보기와 손 뗀 뒤 이어 돌기를 하지 않고, 휠과 두 손가락 확대만 받는다
+  // 확대. 밖에서는 화면 가운데가 길바닥이라, 휠을 돌린 곳(두 손가락이면 그 가운데)을 향해 확대한다: 그 점이 화면에서 제자리에 남도록 시선을 그쪽으로 돌린다.
+  // 줄일 때는 돌린 시선을 줄인 만큼 되돌려, 다 줄이면(1배) 처음 시선으로 돌아온다. 가게 안은 전처럼 가운데를 확대한다
+  function zoomBy(f, x, y) {
+    const z0 = zoom, z1 = clamp(z0 * f, 1, 24);
+    if (outside && z1 > z0) { const t = tanOf(VIEWS[view]) * 2 / h, ax = d => Math.atan(d * t / z0) - Math.atan(d * t / z1);
+      look[0] -= ax(x - w / 2); look[1] -= ax(y - h / 2); }
+    else if (outside && z0 > 1) { const k = (1 - 1 / z1) / (1 - 1 / z0); look = [look[0] * k, look[1] * k]; }
+    zoom = z1;
+  }
+  canvas.addEventListener('pointerdown', e => { if (!free) return; glide = [0, 0]; dragV = [0, 0]; dragT = performance.now(); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; canvas.classList.add('drag'); });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return;
-    if (pts.size === 1) { const k = 2 * cur.tan / h, v = VIEWS[view]; look[0] -= (e.clientX - p[0]) * k; look[1] = clamp(look[1] + (e.clientY - p[1]) * k, -1.45 - v.pitch, 1.5 - v.pitch); }
+    if (pts.size === 1 && !outside) { const k = 2 * cur.tan / h, v = VIEWS[view], dx = -(e.clientX - p[0]) * k, dy = (e.clientY - p[1]) * k, now = performance.now(), dtm = Math.max(8, now - dragT) / 1000;
+      look[0] += dx; look[1] = clamp(look[1] + dy, -1.45 - v.pitch, 1.5 - v.pitch);
+      dragV = [mix(dragV[0], dx / dtm, 0.4), mix(dragV[1], dy / dtm, 0.4)]; dragT = now; }      // 손을 뗄 때 이어 갈 속도(최근 움직임 위주로 고른다)
     p[0] = e.clientX; p[1] = e.clientY;
-    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * d / pinch, 1, 24); pinch = d; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomBy(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; }
   });
   // 오른쪽 벽(x = 4)의 사진 액자 넷. 셰이더와 같은 자리: 가운데 z = -0.9, -1.8, -2.7, -3.6, 높이 1.68, 반폭 0.3, 반높이 0.39
   const FRAMES = [['photos/daebudo.jpg', '대부도'], ['photos/busan_songdo.jpg', '부산 송도'], ['photos/hanyang_hospital.jpg', '한양대 병원'], ['photos/youngheungdo.jpg', '영흥도']];
@@ -1552,7 +1657,7 @@
   //   0: 꺼지는 소리. 0.12초마다 10번 켜짐/꺼짐을 바꾸고(마지막은 꺼짐), 어둠은 n번째에 켜져 있으면 0.06n, 꺼져 있으면 0.12n
   //   1.2~5.2: 어둠. 5.2: 전구가 희미하게 깨어남, 5.36: 켜지는 소리, 5.7: 다시 0.12초마다 10번(켜짐부터), 어둠은 켜짐 0.06(10-n), 꺼짐 0.1(10-n)
   //   6.9: 다 켜지고 남은 어둠이 0.6초에 걸쳐 걷힌다
-  let flick = null, bulbV = 1, roomV = 1, bulbTo = 1, roomTo = 1;
+  let flick = null, flickAt = 0, bulbV = 1, roomV = 1, bulbTo = 1, roomTo = 1;
   const roomOf = (on, dim) => on ? 1 - 0.5 * dim : Math.max(0.05, 0.75 * (1 - dim));   // 어둠 → 가게 안 밝기. 다 어두워도 창으로 들어오는 바깥 빛은 남는다
   function flickState(s) {                          // [전구 밝기, 가게 안 밝기], 끝났으면 null
     if (s < 0.12) return [1, 1];
@@ -1563,10 +1668,13 @@
     if (s < 7.5) return [1, roomOf(true, 0.1 * (1 - (s - 6.9) / 0.6))];
     return null;
   }
-  const sfx = (src, v) => { const a = new Audio(src); a.volume = v; a.play().catch(() => {}); };
+  // 전등 소리는 전등 깜빡임과 같은 시계를 따른다: 시간이 멈추면 소리도 그 자리에서 멈췄다가, 풀면 멈춘 곳부터 이어 난다
+  const timedSfx = new Set(); let sfxHeld = false;
+  const sfx = (src, v) => { const a = new Audio(src); a.volume = v; timedSfx.add(a); a.onended = () => timedSfx.delete(a); a.play().catch(() => {}); };
+  function holdSfx(hold) { if (hold === sfxHeld) return; sfxHeld = hold; for (const a of timedSfx) { if (hold) a.pause(); else a.play().catch(() => {}); } }
   function flicker() {
-    if (flick !== null || !document.body.classList.contains('arrived')) return;
-    flick = performance.now(); sfx('images/flicker_off.mp3', 0.85); setTimeout(() => sfx('images/flicker_on.mp3', 0.8), 5360);
+    if (flick !== null || !document.body.classList.contains('arrived') || S.speed === 0) return;     // 시간이 멈춘 동안에는 전등도 반응하지 않는다
+    flick = 0; flickAt = performance.now(); sfx('images/flicker_off.mp3', 0.85);     // flick: 깜빡임이 시작된 뒤 흐른 시간(초), 시간이 멈춘 동안은 늘지 않는다
   }
   document.querySelector('.brand b').addEventListener('click', flicker);
   function catAt(x, y) {                            // 시선이 탁자 위 고양이(셰이더의 CAT 둘레, 반지름 0.22 공)에 닿는가
@@ -1589,8 +1697,8 @@
   function openClock() { clockEl.hidden = false; requestAnimationFrame(() => clockEl.classList.add('on')); paintClock(); }
   const closeClock = () => { clockEl.classList.remove('on'); setTimeout(() => { if (!clockEl.classList.contains('on')) clockEl.hidden = true; }, 350); };
   clockEl.onclick = closeClock; window.addEventListener('keydown', e => { if (e.key === 'Escape' && !clockEl.hidden) closeClock(); });
-  const MEOWS = ['images/cat_meow1.mp3', 'images/cat_meow2.mp3', 'images/cat_meow3.mp3'];   // 예전 카페 페이지와 같은 고양이 소리
-  function meow() { const a = new Audio(MEOWS[Math.floor(Math.random() * MEOWS.length)]); a.volume = 0.55; a.play().catch(() => {}); }
+  const MEOWS = ['images/cat_meow1.mp3', 'images/cat_meow2.mp3', 'images/cat_meow3.mp3'];   // 예전 카페 페이지와 같은 고양이 소리. 시간이 멈춘 동안에는 울지 않는다
+  function meow() { if (S.speed === 0) return; const a = new Audio(MEOWS[Math.floor(Math.random() * MEOWS.length)]); a.volume = 0.55; a.play().catch(() => {}); }
   function frameAt(x, y) {                          // 화면의 한 점에서 쏜 시선이 액자에 닿으면 그 번호
     const d = rayAt(x, y); if (d[0] <= 1e-3 || cur.pos[2] > ZA) return -1;
     const t = (4.0 - cur.pos[0]) / d[0], z = cur.pos[2] + d[2] * t, yy = cur.pos[1] + d[1] * t;
@@ -1629,17 +1737,18 @@
     if (doorAt(e.clientX, e.clientY)) { setOutside(true); return; }
     const k = frameAt(e.clientX, e.clientY); if (k >= 0) openPhoto(k); else if (clockAt(e.clientX, e.clientY)) openClock(); else if (noteAt(e.clientX, e.clientY)) window.guestbook.open(); else if (catAt(e.clientX, e.clientY)) meow();
   });
-  const release = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) canvas.classList.remove('drag'); };
+  const release = e => { const one = pts.size === 1; pts.delete(e.pointerId); pinch = 0; if (!pts.size) canvas.classList.remove('drag');
+    if (one && !outside && performance.now() - dragT < 80) { const sp = Math.hypot(dragV[0], dragV[1]), m = Math.min(1, 3 / Math.max(sp, 1e-6)); glide = [dragV[0] * m, dragV[1] * m]; } };   // 멈췄다가 뗀 것이면 이어 돌지 않는다. 너무 빠르게 튕겨도 초당 3 라디안까지만
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('wheel', e => { if (!free || outside) return; e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 1, 24); }, { passive: false });
+  canvas.addEventListener('wheel', e => { if (!free) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   window.addEventListener('resize', resize);
-  window.cafe = { S, duck: 1, get state() { return { shown, free, view, speed: sp, hour: S.hour, step: tour ? tour.step : -1, rec: recGain ? 'webaudio' : recEl ? 'element' : false, recEl: recEl ? [recCur, +recEl[recCur].currentTime.toFixed(2), +recEl[recCur].volume.toFixed(2), recEl[recCur].paused] : null, recLevel: +recLevel.toFixed(3), audio: ac ? ac.state : 'none', freeT: +freeT.toFixed(1), seoul, seoulNow: +seoulHour().toFixed(3), rms: probe ? (() => { const a = new Float32Array(2048); probe.getFloatTimeDomainData(a); return +Math.sqrt(a.reduce((s, v) => s + v * v, 0) / 2048).toFixed(4); })() : 0, gains: recGain ? [+recGain.gain.value.toFixed(3), +rainGain.gain.value.toFixed(3)] : null, park: parkA ? +parkA.volume.toFixed(3) : null }; }, frameAt: (x, y) => frameAt(x, y),
+  window.cafe = { S, duck: 1, get ready() { return ready; }, get traffic() { return traffic; }, get cam() { return [+cur.yaw.toFixed(3), +look[0].toFixed(3)]; }, get state() { return { shown, free, view, speed: sp, hour: S.hour, step: tour ? tour.step : -1, rec: recGain ? 'webaudio' : recEl ? 'element' : false, recEl: recEl ? [recCur, +recEl[recCur].currentTime.toFixed(2), +recEl[recCur].volume.toFixed(2), recEl[recCur].paused] : null, recLevel: +recLevel.toFixed(3), audio: ac ? ac.state : 'none', freeT: +freeT.toFixed(1), seoul, seoulNow: +seoulHour().toFixed(3), rms: probe ? (() => { const a = new Float32Array(2048); probe.getFloatTimeDomainData(a); return +Math.sqrt(a.reduce((s, v) => s + v * v, 0) / 2048).toFixed(4); })() : 0, gains: recGain ? [+recGain.gain.value.toFixed(3), +rainGain.gain.value.toFixed(3)] : null, park: parkA ? +parkA.volume.toFixed(3) : null }; }, frameAt: (x, y) => frameAt(x, y),
     unlock: sound,                                                 // 손글씨를 쓰기 시작할 때 부른다. Safari 는 누르는 순간에만 소리를 켜 준다
     show() { shown = true; sound(); },                             // 첫 화면이 걷히기 시작할 때: 멈춘 장면을 그리기 시작하고 소리를 켠다
     begin() { tour = { at: performance.now(), step: 0 }; },         // 손글씨가 사라진 뒤: 비가 움직이기 시작한다
     get walkers() { return WALK.map(w => { const d = (T - w.t0) * w.v; return { x: +((d - 30) * w.dir).toFixed(2), z: w.z, on: !!w.on && d >= 0 && d <= 60, umb: w.umb, v: +w.v.toFixed(2), d: w.d, c: w.c }; }); },
     get outside() { return outside; }, setOutside, doorAt, shopAt,
-    catAt, flicker, get light() { return [+bulbV.toFixed(3), +roomV.toFixed(3), flick !== null]; },
+    catAt, flicker, bolt, siren, get nextSiren() { return nextSiren; }, get loopGain() { return loopG ? +loopG.gain.value.toFixed(3) : null; }, get flash() { return [+flash.toFixed(3), +thunderIn.toFixed(2)]; }, get light() { return [+bulbV.toFixed(3), +roomV.toFixed(3), flick !== null]; },
     recSeek(t) { if (recEl) recEl[recCur].currentTime = t; },      // 시험용
     get bench() { return { ms: bench.ms.map(x => +x.toFixed(2)), best: bench.best, q0: bench.q0, q: +q.toFixed(3), lite: bench.lite, done: bench.done }; }, setLite(v) { bench.lite = v; },   // 시험용   // 시험용
     get pass() { const pd = passDelta(); return { pd: pd === null ? null : +pd.toFixed(2), on: pass.on, n: pass.n, car: pass.last ? pass.last.v.map(v => +v.toFixed(2)) : null }; },   // 시험용
@@ -1722,9 +1831,12 @@ function raster(g) {
   return out;
 }
 function drawPad() {
-  gp.setTransform(dpr, 0, 0, dpr, 0, 0); gp.clearRect(0, 0, PW, PH);
+  gp.setTransform(dpr, 0, 0, dpr, 0, 0); gp.clearRect(0, 0, PW, PH); gp.globalAlpha = padAlpha;
   if (mode === 'read' || mode === 'done') { gp.strokeStyle = 'rgba(236,232,225,.16)'; gp.lineWidth = 1; for (const g of groups) { gp.beginPath(); gp.roundRect(g.x0 - 9, g.y0 - 9, g.x1 - g.x0 + 18, g.y1 - g.y0 + 18, 8); gp.stroke(); } }   // 나눈 글자마다 테두리
-  gp.strokeStyle = gp.fillStyle = '#ece8e1'; gp.lineWidth = Math.max(3, PH * 0.026); gp.lineCap = gp.lineJoin = 'round';
+  // Rain 으로 읽혀 들어갈 때는 손글씨가 0.9초에 걸쳐 흰색(#ece8e1)에서 첫 화면 "Rain" 과 같은 빗물 파랑으로 바뀐다. 획이 겹치는 곳이 진해지지 않게 투명도 없이 그 색에 가까운 불투명 색(#86b0d6)을 쓴다
+  const ik = inkT ? Math.min(1, (performance.now() - inkT) / 900) : 0, ie = ik * ik * (3 - 2 * ik), ic = [[236, 134], [232, 176], [225, 214]].map(([a, b]) => Math.round(a + (b - a) * ie));
+  if (ik > 0 && ik < 1) padDirty = true;
+  gp.strokeStyle = gp.fillStyle = `rgb(${ic})`; gp.lineWidth = Math.max(3, PH * 0.026); gp.lineCap = gp.lineJoin = 'round';
   for (const s of strokes.concat(cur ? [cur] : [])) { gp.beginPath(); gp.moveTo(s[0][0], s[0][1]); for (const p of s) gp.lineTo(p[0], p[1]); gp.stroke(); if (s.length < 3) { gp.beginPath(); gp.arc(s[0][0], s[0][1], gp.lineWidth * 0.6, 0, 7); gp.fill(); } }
 }
 for (const ev of ['pointerup', 'touchend']) pad.addEventListener(ev, () => { if (window.music && window.music.prime) window.music.prime(); });   // 손가락은 누를 때가 아니라 뗄 때를 손짓으로 쳐 준다
@@ -1733,7 +1845,7 @@ pad.addEventListener('pointerdown', e => {
   if (mode === 'read' || mode === 'ok') return;     // 읽는 동안에는 받지 않는다
   window.cafe.unlock();                             // 소리는 이때 켜 둔다(아직 크기 0)
   if (window.music && window.music.prime) window.music.prime();
-  if (mode === 'done') { strokes = []; results = []; groups = []; word.innerHTML = ''; spans = []; vizDirty = true; }      // 틀린 뒤에는 새로 쓴다
+  if (mode === 'done') { stopClear(); strokes = []; results = []; groups = []; word.innerHTML = ''; spans = []; vizDirty = true; gate.classList.remove('reading'); }      // 지워지기 전에 새로 쓰기 시작해도 된다
   pad.setPointerCapture(e.pointerId); clearTimeout(timer); cur = [at(e)]; mode = 'live'; padDirty = true;                 // 쓰는 동안에는 계산도 그림도 하지 않는다
 });
 pad.addEventListener('pointermove', e => { if (!cur) return; const p = at(e), q = cur[cur.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.5) cur.push(p); });
@@ -1914,16 +2026,28 @@ function drawViz(t) {
 function syncWord(t) { const stag = Math.min(0.04, 0.25 / Math.max(1, spans.length)); spans.forEach((sp, i) => sp.classList.toggle('in', t >= TFLY + i * stag + FLY)); }   // 글자는 날아와 닿는 순간에 채워진다
 function finish() {                                // 다 읽었다. 대소문자와 상관없이 rain 이면 장면으로 넘어간다
   syncWord(1e6); vizDirty = true;
-  if (results.length === TARGET.length && results.every((r, i) => CHARS[r.best].toLowerCase() === TARGET[i])) { mode = 'ok'; setTimeout(enter, 900); }
-  else { mode = 'done'; gate.classList.remove('reading'); if (++fails >= 2) $('skip').hidden = false; }      // 다른 단어는 읽은 결과만 보여 준다. 두 번 넘게 안 되면 건너뛸 수 있게 한다
+  if (results.length === TARGET.length && results.every((r, i) => CHARS[r.best].toLowerCase() === TARGET[i])) { mode = 'ok'; setTimeout(enterWhenReady, 900); }
+  else { mode = 'done'; if (++fails >= 2) $('skip').hidden = false; clearTimeout(clearTimer); clearTimer = setTimeout(startClear, 1600); }   // 다른 단어: 읽은 결과를 1.6초 보여 준 뒤 지우고 처음 안내로 돌아간다. 두 번 넘게 안 되면 건너뛸 수 있게 한다
 }
+// 다시 쓸 수 있다는 것을 보여 주려고, 시각화와 읽은 글자, 손글씨를 0.7초 동안 함께 흐리게 지운 뒤 처음 안내(Write an English word.)를 다시 띄운다
+let clearT = 0, clearTimer = 0, padAlpha = 1;
+function startClear() { if (mode !== 'done') return; clearT = performance.now(); gate.classList.add('clearing'); }
+function stopClear() { clearTimeout(clearTimer); clearT = 0; padAlpha = 1; gate.classList.remove('clearing'); }
+function stepClear(now) {
+  const k = (now - clearT) / 700; padAlpha = Math.max(0, 1 - k); padDirty = true;
+  if (k >= 1) { stopClear(); strokes = []; results = []; groups = []; word.innerHTML = ''; spans = []; vizDirty = true; mode = 'idle'; gate.classList.remove('reading'); }
+}
+function enterWhenReady() {                        // 장면 셰이더가 아직 번역 중이면 쓰는 칸에 loading 을 띄우고 기다렸다가 들어간다
+  if (window.cafe.ready) { $('padWait').classList.add('gone'); enter(); } else { $('padWait').classList.remove('gone'); setTimeout(enterWhenReady, 200); }
+}
+let inkT = 0;                                      // 손글씨가 빗물 파랑으로 바뀌기 시작한 때
 function enter() {                                 // 손글씨만 남기고 걷힌다 → 비가 멈춤에서 풀리는 동안 손글씨가 남아 있다가 사라진다
-  mode = 'ok'; clearTimeout(timer); padDirty = true; gate.classList.add('ok'); window.cafe.show();
+  mode = 'ok'; clearTimeout(timer); padDirty = true; inkT = performance.now(); gate.classList.add('ok'); window.cafe.show();
   setTimeout(() => window.cafe.begin(), 900);                      // 배경이 거의 걷히면 비가 풀리기 시작한다. 손글씨는 그동안 남아 있다
-  setTimeout(() => gate.classList.add('bye'), 3200);                // 웅덩이에서 비가 다 풀려 갈 즈음(하늘로 오르기 직전) 손글씨가 사라진다
-  setTimeout(() => { stopped = true; gate.remove(); }, 4200);
+  setTimeout(() => gate.classList.add('bye'), 3500);                // 웅덩이에서 비가 다 풀려 갈 즈음(하늘로 오르기 직전) 손글씨가 사라진다. 장면 전환은 그대로 두고 손글씨만 0.3초 더 남긴다(전에는 3.2초)
+  setTimeout(() => { stopped = true; gate.remove(); }, 4500);
 }
-$('skip').onclick = () => { window.cafe.unlock(); if (window.music && window.music.prime) window.music.prime(); enter(); };
+$('skip').onclick = () => { window.cafe.unlock(); if (window.music && window.music.prime) window.music.prime(); mode = 'ok'; enterWhenReady(); };
 function resize() {
   if (stopped) return; dpr = Math.min(2, devicePixelRatio || 1); const st = gate.getBoundingClientRect();
   for (const c of [viz, pad]) { const r = c.getBoundingClientRect(), cw = c.clientWidth, chh = c.clientHeight; c.width = Math.round(cw * dpr); c.height = Math.round(chh * dpr);
@@ -1931,12 +2055,13 @@ function resize() {
   REG0 = word.getBoundingClientRect().bottom - st.top + 6; REG1 = PY - 12; measure(); vizDirty = padDirty = true;
 }
 addEventListener('resize', resize); resize();
-$('padWait').classList.add('gone');                // 여기까지 오면 장면 준비(위 스크립트)와 손글씨 받기가 모두 끝났다
+$('padWait').classList.add('gone');                // 여기까지 오면 손글씨를 받을 수 있다. 장면 셰이더는 아직 번역 중일 수 있고, 다 쓴 뒤에도 안 끝났으면 enterWhenReady 가 기다린다
 function frame(now) {
   if (stopped) return; requestAnimationFrame(frame);
+  if (clearT) stepClear(now);
   if (mode === 'read') { const t = hold === null ? (now - readT0) / 1000 : hold; drawViz(t); syncWord(t); if (t >= TEND) finish(); }   // 읽는 4초 남짓만 매 프레임 그린다
   else if (vizDirty) { drawViz(mode === 'done' || mode === 'ok' ? 1e6 : -1); vizDirty = false; }                                       // 그 밖에는 바뀐 것이 있을 때만
-  if (padDirty || cur) { drawPad(); padDirty = false; }
+  if (padDirty || cur) { padDirty = false; drawPad(); }       // drawPad 가 색이 바뀌는 동안 padDirty 를 다시 세워 다음 프레임에도 그린다
 }
 requestAnimationFrame(frame);
 window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], OY: [...plan.OY] }; }, net, raster, enter, CHARS, TEND, get mode() { return mode; }, get read() { return name.join(''); }, get results() { return results; }, set hold(v) { hold = v; } };   // 시험용
@@ -1959,7 +2084,11 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
     }
     $('gbPager').hidden = n <= 1; $('gbPage').textContent = `${pg + 1} / ${n}`; $('gbPrev').disabled = pg === 0; $('gbNext').disabled = pg >= n - 1;
   }
-  async function load() {
+  // 방명록 서버(fly.io)는 한동안 요청이 없으면 잠들어 첫 요청이 몇 초 걸린다. 그래서 페이지를 열 때 미리 한 번 받아 두고(서버도 깨운다),
+  // 열 때는 받아 둔 목록을 바로 보여 준 뒤 새로 받아 바꾼다. 받는 중에 또 부르면 같은 요청을 함께 기다린다
+  let pending = null;
+  const load = () => pending || (pending = loadNow().finally(() => { pending = null; }));
+  async function loadNow() {
     try { const r = await fetch(API, { headers: { Accept: 'application/json' } }); if (!r.ok) throw 0; const d = await r.json(); entries = Array.isArray(d) ? d : []; if (info.dataset.err) info.textContent = info.dataset.err = ''; }
     catch (e) { entries = entries || []; info.textContent = info.dataset.err = 'Could not reach the guestbook.'; }
     render();
@@ -1979,6 +2108,7 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && !note.hidden) close(); });
   $('gbLink').onclick = e => { e.preventDefault(); window.guestbook.open(); };
   $('gbPrev').onclick = () => { pg--; render(); }; $('gbNext').onclick = () => { pg++; render(); };
+  load();
   window.guestbook = { open() { note.hidden = false; requestAnimationFrame(() => note.classList.add('on')); render(); load(); }, get count() { return entries ? entries.length : -1; }, get page() { return list.children.length; } };
 })();
 </script>
@@ -1989,7 +2119,7 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
 (function () {
   const LIST = 'PLAPySWyRggBE8Clp8tdoZtY6JisKa0uRR', VOL_IN = 50, VOL_OUT = 18, box = document.getElementById('music'), title = document.getElementById('mTitle'), bPlay = document.getElementById('mPlay'), bNext = document.getElementById('mNext');
   const ICON = { play: '<svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg>', pause: '<svg viewBox="0 0 10 10"><path d="M2 1h2v8H2zM6 1h2v8H6z"/></svg>' };
-  let player = null, ids = [], order = [], pos = 0, ad = true, playing = false, arrived = false, fade = 0, fading = false, VOL = VOL_IN, held = false, needTap = false, primed = false;      // 음악 크기: 가게 안 50, 밖(Step outside) 18. 보는 자리가 창을 넘는 동안 둘 사이를 오간다
+  let player = null, ids = [], order = [], ad = true, playing = false, arrived = false, fade = 0, fading = false, VOL = VOL_IN, held = false, needTap = false, primed = false;      // 음악 크기: 가게 안 50, 밖(Step outside) 18. 보는 자리가 창을 넘는 동안 둘 사이를 오간다
   function paint() {
     let name = ''; try { name = (player.getVideoData() || {}).title || ''; } catch (e) {}
     title.textContent = ad ? 'after the ad' : needTap ? 'tap to play' : name; bPlay.innerHTML = playing && !ad ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing && !ad ? 'Pause' : 'Play');
@@ -2014,26 +2144,41 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
   }
   const reload = () => { ids = []; ad = true; player.mute(); player.loadPlaylist({ listType: 'playlist', list: LIST, index: 0 }); };
   const shuffle = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function next() { if (!ids.length) return; pos++; if (pos >= order.length) { order = shuffle(ids.length); pos = 0; } player.loadVideoById(ids[order[pos]]); paint(); }   // 한 바퀴 돌면 다시 섞는다
+  // 곡마다 따로 불러오면(loadVideoById) 곡이 바뀔 때마다 광고가 붙을 수 있어, 섞은 순서를 재생 목록 하나로 넘기고 다음 곡은 유튜브가 넘기게 한다. 한 바퀴 돌면 다시 섞는다
+  const queue = () => { order = shuffle(ids.length); player.loadPlaylist(order.map(k => ids[k]), 0); };
+  function next() { if (!ids.length) return; let i = -1, n = 0; try { i = player.getPlaylistIndex(); n = (player.getPlaylist() || []).length; } catch (e) {} if (i >= 0 && i < n - 1) player.nextVideo(); else queue(); paint(); }
   function onState(e) {
-    const S = YT.PlayerState;
+    const S = YT.PlayerState; if (!player) return;
     if (e.data === S.PLAYING) {
       playing = true; let pl = null, i = -1; try { pl = player.getPlaylist(); i = player.getPlaylistIndex(); } catch (err) {}
       if ((pl && pl.length > 0 && i >= 0) || ids.length) {
-        if (!ids.length) { ids = pl; order = shuffle(ids.length); pos = 0; if (order[0] !== i) { player.loadVideoById(ids[order[0]]); return; } }   // 섞은 첫 곡이 지금 곡이 아니면 바꾼다 (아직 음소거)
+        if (!ids.length) { ids = pl.slice(); queue(); return; }   // 목록을 받으면 섞은 순서로 다시 건다 (아직 음소거)
         if (ad) { ad = false; if (arrived) loud(); else player.pauseVideo(); }      // 카페에 닿기 전이면 첫 곡을 세워 두고 기다린다
       } else { ad = true; player.mute(); }
     } else if (e.data === S.PAUSED) { playing = false; setTimeout(check, 600); }
-    else if (e.data === S.ENDED) { playing = false; next(); }
-    else if (e.data === -1) { if (ids.length && arrived) { playing = false; setTimeout(() => { if (!playing) next(); }, 4000); } }   // 재생할 수 없는 곡은 건너뛴다
+    else if (e.data === S.ENDED) { playing = false; let i = -1, n = 0; try { i = player.getPlaylistIndex(); n = (player.getPlaylist() || []).length; } catch (err) {} if (i >= n - 1) queue(); }   // 목록 끝에서만 다시 섞는다. 그 전에는 유튜브가 다음 곡으로 넘긴다
+    // 곡이 아직 시작되지 않은 상태(-1)에서 건너뛰지 않는다: 광고가 도는 동안에도 이 상태라, 건너뛰면 다음 곡에 또 광고가 붙어 곡만 계속 넘어갔다. 재생할 수 없는 곡은 onError 에서 넘긴다
     else if (e.data === S.CUED) player.playVideo();
     paint();
   }
+  // 곡 사이 광고: 유튜브는 광고 중이라고 알려 주지 않는다. 재생 중(PLAYING)인데 곡 시각이 1.5 초 넘게 그대로면 광고로 보고 소리를 끈다.
+  // 곡 시각이 다시 흐르면 광고가 끝난 것으로 보고 소리를 서서히 되돌린다(광고 동안 곡 시각이 멈춰 있다는 가정은 유튜브 문서로 확인하지 못했다)
+  let lastT = -1, still = 0;
+  setInterval(() => {
+    if (!player || !ids.length) return;
+    let st = -2, ct = 0; try { st = player.getPlayerState(); ct = player.getCurrentTime() || 0; } catch (e) { return; }
+    if (st === YT.PlayerState.PLAYING) {
+      still = Math.abs(ct - lastT) < 0.05 ? still + 1 : 0;
+      if (still >= 3 && !ad) { ad = true; clearInterval(fade); fading = false; player.mute(); paint(); }
+      else if (still === 0 && ad && lastT >= 0) { ad = false; if (arrived) loud(); else player.pauseVideo(); paint(); }
+    }
+    lastT = ct;
+  }, 500);
   bPlay.onclick = () => { if (!player || ad) return; if (playing) { held = true; player.pauseVideo(); } else { held = false; needTap = false; player.unMute(); player.setVolume(VOL); player.playVideo(); } };   // 직접 멈춘 동안에는 tap to play 를 띄우지 않는다
   bNext.onclick = () => { if (player && !ad) next(); };
-  window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, forceTap() { needTap = true; held = false; paint(); }, prime, get state() { return { ready: !!player, ad, playing, arrived, needTap, held, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), pos, title: title.textContent }; } };
+  window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, forceTap() { needTap = true; held = false; paint(); }, prime, get state() { return { ready: !!player, ad, playing, arrived, needTap, held, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), idx: player && player.getPlaylistIndex ? player.getPlaylistIndex() : -1, title: title.textContent }; } };
   window.onYouTubeIframeAPIReady = () => { new YT.Player('yt', { height: '200', width: '200', playerVars: { autoplay: 0, rel: 0, playsinline: 1 },
-    events: { onReady: e => { player = e.target; reload(); paint(); }, onStateChange: onState, onError: () => { if (!ids.length) { player = null; paint(); } else next(); } } }); };
+    events: { onReady: e => { player = e.target; reload(); paint(); }, onStateChange: onState, onError: e => { window.__ytErr = (window.__ytErr || []).concat(e.data); if (ids.length) next(); else if (window.__ytErr.length < 4) { try { player.nextVideo(); } catch (err) {} } else { player = null; paint(); } } } }); };   // 목록을 받기 전에 첫 곡이 막히면 다음 곡으로 넘겨 본다. 네 번 연속 막히면 음악을 접는다
   const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
 })();
 </script>
