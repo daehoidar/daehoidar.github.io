@@ -37,6 +37,7 @@
   .brand { position:fixed; top:22px; left:24px; display:flex; gap:12px; align-items:baseline; pointer-events:none; text-shadow:0 1px 8px rgba(0,0,0,0.6); }
   .brand b { font:400 20px/1 Georgia, serif; letter-spacing:2px; color:#fdf6e3; text-shadow:2px 2px 0 #3e2723, 3px 3px 6px rgba(0,0,0,0.5); cursor:pointer; transition:color 0.3s; }   /* 예전 Cafe minu 로고(daehoidar.github.io .cafe-logo)와 같은 글꼴, 색, 그림자 */
   .brand b:hover { color:#ffe0b2; }
+  .brand .umb { width:15px; height:16px; margin-left:5px; vertical-align:-1px; filter:drop-shadow(2px 2px 0 #3e2723); }   /* 탭 아이콘과 같은 우산, 글자와 같은 색과 그림자 */
   .brand { flex-direction:column; align-items:flex-start; gap:9px; }
   .brand a { color:var(--text); text-decoration:none; opacity:0.75; -webkit-user-drag:none; cursor:pointer; } .brand a:hover { opacity:1; }   /* 오른쪽 위 메뉴와 같은 글씨 */
   .outside #c, .free.outside #c { cursor:default; } .outside #c.pick { cursor:pointer; }
@@ -89,6 +90,7 @@
          background-color:rgba(236,232,225,0.03); transition:border-color 0.8s, background-color 0.8s, opacity 0.9s; }
   #viz { position:absolute; left:0; top:0; width:100%; height:100%; display:block; pointer-events:none; }
   .word { position:absolute; left:0; right:0; top:7%; margin:0; text-align:center; font:600 clamp(30px, 4.6vw, 50px)/1.3 var(--sans); letter-spacing:0.03em; color:#f2c46d; min-height:1.3em; pointer-events:none; }
+  .word { left:auto; }   /* 읽은 단어는 출력 층 바로 아래 가운데. 자리는 placeWord 가 정하고, 글자 색은 글자마다 확률의 색(outCol) */
   .word span { opacity:0; } .word span.in { opacity:1; }
   .ask { position:absolute; left:0; right:0; bottom:calc(34% + 40px); margin:0; text-align:center; font:400 46px/1.4 var(--sans); color:rgba(236,232,225,0.86); pointer-events:none; }
   .ask .rain { font-family:Caveat, cursive; font-weight:500; font-size:1.35em; line-height:1; color:rgba(143,189,230,0.78); }   /* 빗물 파랑(#8fbde6)을 조금 투명하게: 색은 그대로 두고 살짝 연하게 */
@@ -103,6 +105,8 @@
   #gate.clearing #viz, #gate.clearing .word { opacity:0; transition:opacity 0.7s; }      /* rain 이 아니면: 읽은 결과를 잠깐 보여 준 뒤 시각화와 글자가 사라진다 */
   #gate.ok #pad { border-color:transparent; background-color:transparent; }
   #gate.bye #pad { opacity:0; }
+  @media (hover:hover) { #gate:not(.ok):not(.reading) #pad:hover { border-color:rgba(236,232,225,0.3); background-color:rgba(236,232,225,0.045); transition-duration:0.35s; } }   /* 처음 온 사람에게 여기에 쓰는 칸이라는 힌트: 마우스를 올리면 칸이 조금 밝아진다(휴대폰은 해당 없음) */
+  #ink { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transition:opacity 0.9s; } #gate.bye #ink { opacity:0; }   /* Rain 으로 들어갈 때 손글씨를 쓰는 칸 밖까지 그리는 판 */
   @media (max-width:640px) { .links { gap:12px; } .links a:nth-child(n+4) { display:none; } .ask { font-size:32px; bottom:calc(37% + 30px); } .ask small { font-size:22px; margin-top:8px; } }
   @media (max-width:640px) { #pad { left:4%; width:92%; top:63%; height:28%; } }      /* 휴대폰: 손가락으로 네 글자 넘게 쓸 수 있게 쓰는 칸을 넓고 조금 높게 */
   #gate { -webkit-touch-callout:none; overscroll-behavior:none; }
@@ -117,7 +121,7 @@
 <canvas id="c"></canvas>
 <p class="fallback">이 브라우저에서는 WebGL2 를 쓸 수 없어 장면을 그리지 못했습니다.</p>
 
-<header class="brand ui"><b>Cafe Rain</b><a href="#outside" id="viewLink" draggable="false">Step outside</a><a href="#pause" id="pauseLink" draggable="false">Stop time</a></header>
+<header class="brand ui"><b>Cafe Rain<svg class="umb" viewBox="8 5 48 50" aria-hidden="true"><path d="M10 30a22 20 0 0 1 44 0c-3.7-3-7.3-3-11 0-3.7-3-7.3-3-11 0-3.7-3-7.3-3-11 0-3.7-3-7.3-3-11 0z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M32 30v17a5 5 0 0 1-10 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M32 8v2.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></b><a href="#outside" id="viewLink" draggable="false">Step outside</a><a href="#pause" id="pauseLink" draggable="false">Stop time</a></header>
 <nav class="links ui">
   <a href="#guestbook" id="gbLink" draggable="false">Guestbook</a>
   <a href="https://github.com/daehoidar" target="_blank" rel="noopener noreferrer" draggable="false">GitHub</a>
@@ -144,6 +148,7 @@
 
 <div id="gate">
   <canvas id="pad"></canvas>
+  <canvas id="ink"></canvas>
   <div id="padWait" aria-live="polite">loading</div>
   <canvas id="viz" class="fade"></canvas>
   <p class="word fade" id="word"></p>
@@ -948,6 +953,7 @@
     const vec3 PS0[6] = vec3[6](vec3(3.08, 1.05, -5.02), vec3(3.185, 1.07, -4.975), vec3(3.0, 1.17, -4.965), vec3(2.62, 1.05, -5.05), vec3(3.54, 1.05, -4.76), vec3(3.555, 1.09, -4.745));
     const vec3 PS1[6] = vec3[6](vec3(3.32, 1.07, -4.86), vec3(3.215, 1.2, -4.945), vec3(3.4, 1.43, -4.93), vec3(2.82, 1.17, -4.87), vec3(3.66, 1.09, -4.62), vec3(3.645, 1.098, -4.67));
     const int PSM[6] = int[6](44, 44, 49, 50, 44, 51);
+    vec3 glow(vec3 ro, vec3 rd, float t, vec3 col, float k);
     // 가게 안으로 쏜 광선의 색. 창유리에 닿으면 win 에 거리를 담고 검정을 돌려준다
     vec3 inside(vec3 ro, vec3 rd, out float win) {
       win = -1.0;
@@ -1092,16 +1098,20 @@
       }
       else alb = p.y > 1.14 ? vec3(0.05, 0.035, 0.03) : vec3(0.16, 0.17, 0.2);
       vec3 col = alb * warm(p, n) * ao + em * uBulb;     // 포스와 카드 단말기 화면도 로고를 누르면 전구와 같이 꺼진다
+      return glow(ro, rd, t, col, 1.0);
+    }
+    // 전구 빛무리와 전깃줄, 잔에서 오르는 김. 창유리 앞에 있는 것이라, 시선이 창에 닿을 때도 main 에서 창밖 색 위에 다시 얹는다(전에는 창 부분에서 잘렸다)
+    vec3 glow(vec3 ro, vec3 rd, float t, vec3 col, float k) {     // k: 전구 빛무리의 세기. 창이 배경이면 연하게(0.45). 김은 k 와 상관없이 같은 세기로 그린다: 창틀 경계에서 김의 세기가 갑자기 바뀌어 끊어져 보였다
       float a = max(dot(rd.xz, rd.xz), 1e-6);
       for (int i = 0; i < 7; i++) {                   // 전구와 전깃줄
         vec3 oc = bulb(i) - ro; float tc = dot(oc, rd), tl = dot(oc.xz, rd.xz) / a;
         if (tl > 0.0 && tl < t && rd.y * tl > oc.y) { float px = tl * uPix; col *= 1.0 - 0.9 * clamp((0.005 + px - length(oc.xz - rd.xz * tl)) / (2.0 * px), 0.0, 1.0) * min(1.0, 0.005 / px); }
-        if (tc > 0.0 && tc < t) { vec3 v = oc - rd * tc; float d2 = dot(v, v); col += vec3(1.0, 0.7, 0.4) * (2.0 * exp(-d2 / 0.005) + 0.04 / (1.0 + d2 * 25.0)) * uBulb; }
+        if (tc > 0.0 && tc < t) { vec3 v = oc - rd * tc; float d2 = dot(v, v); col += vec3(1.0, 0.7, 0.4) * (2.0 * exp(-d2 / 0.005) + 0.04 * k / (1.0 + d2 * 25.0)) * uBulb; }     // 전구 알은 그대로, 퍼지는 빛무리만 k 배
       }
-      vec2 sc = CUP.xz - ro.xz; float ts = dot(sc, rd.xz) / a, sy = (ro.y + rd.y * ts - CUP.y - 0.1) / 0.42;     // 잔에서 오르는 김
+      vec2 sc = CUP.xz - ro.xz; float ts = dot(sc, rd.xz) / a, sy = (ro.y + rd.y * ts - CUP.y - 0.1) / 0.22;     // 잔에서 오르는 김. 높이 0.22 (처음 0.42 → 0.32 → 0.22)
       if (ts > 0.0 && ts < t && sy > 0.0 && sy < 1.0) {
-        float lat = (sc.x * rd.z - sc.y * rd.x) * inversesqrt(a) - 0.02 * sin(sy * 9.0 - uT * 1.1) - 0.012 * sin(sy * 23.0 + uT * 0.7), wd = 0.012 + 0.03 * sy;
-        col += vec3(0.9, 0.85, 0.78) * 0.09 * exp(-lat * lat / (wd * wd)) * sy * (1.0 - sy) * 4.0 * (0.4 + 0.6 * noise(vec2(sy * 6.0 - uT * 0.5, 3.0)));
+        float lat = (sc.x * rd.z - sc.y * rd.x) * inversesqrt(a) - 0.02 * sin(sy * 9.0 - uT * 1.1) - 0.012 * sin(sy * 23.0 + uT * 0.7), wd = 0.01 + 0.022 * sy;
+        col += vec3(0.9, 0.85, 0.78) * 0.075 * exp(-lat * lat / (wd * wd)) * sy * (1.0 - sy) * 4.0 * (0.4 + 0.6 * noise(vec2(sy * 6.0 - uT * 0.5, 3.0)));
       }
       return col;
     }
@@ -1170,9 +1180,9 @@
       vec2 uv = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y;
       vec3 ro = uCam, rd = normalize(uFwd + uv.x * uTan * uRight + uv.y * uTan * uUp), col, add = vec3(0.0);
       gAmb = skyBase(0.7) * 1.2 * (1.0 - 0.22 * uClear * uDay); gAmb = mix(gAmb, vec3(dot(gAmb, vec3(0.333))), 0.3 * uClear) + uFlash * vec3(0.5, 0.6, 0.8) + 0.004;     // 맑은 낮에는 그늘을 조금 어둡고 푸르게 해서 볕과 대비가 나게
-      bool outside = true; float w; vec4 g = vec4(0.0);
+      bool outside = true; float w, w0 = -1.0; vec4 g = vec4(0.0); vec3 ro0 = ro, rd0 = rd;
       if (ro.z < ZA) {                                // 가게 안에서 볼 때
-        col = inside(ro, rd, w); outside = w > 0.0;
+        col = inside(ro, rd, w); outside = w > 0.0; w0 = w;
         if (outside) {                                // 창유리: 물방울에 시선이 꺾이고, 유리에는 가게 안이 옅게 비친다
           vec3 p = ro + rd * w; float w2;
           g = glass(p.xy);
@@ -1197,6 +1207,7 @@
         }
         col = rain(ro, rd, t, col);
         col = mix(col, skyBase(0.15) * 0.8, 0.07 * (0.3 + 0.7 * uWet) * (1.0 - g.z) * step(0.5, dot(g, g) + float(uCam.z < ZA))) * (1.0 - 0.2 * g.w) + add;   // 유리의 김과 방울 가장자리
+        if (w0 > 0.0) col = glow(ro0, rd0, w0, col, 0.45);   // 창 앞의 전구 빛무리와 커피 김. 창밖이 배경일 때는 연하게(0.45)
       }
       if (uDrop.w > 0.5) {                            // 눈앞의 빗방울: 뒤 풍경이 거꾸로 꺾여 비치고(굴절), 가장자리는 하늘을 되비추며, 위쪽에 작은 반짝임
         const float R = 0.022;                        // 렌즈 바로 앞이라 크게 보이도록 실제 빗방울보다 크게 둔다
@@ -1738,15 +1749,8 @@
   }
   window.addEventListener('keydown', e => { if (e.code === 'Space' && free && document.getElementById('note').hidden) { e.preventDefault(); togglePause(); } });   // 방명록을 쓰는 동안에는 받지 않는다
   const pts = new Map(); let pinch = 0;     // 밖(Step outside)에서는 끌어서 둘러보기와 손 뗀 뒤 이어 돌기를 하지 않고, 휠과 두 손가락 확대만 받는다
-  // 확대. 밖에서는 화면 가운데가 길바닥이라, 휠을 돌린 곳(두 손가락이면 그 가운데)을 향해 확대한다: 그 점이 화면에서 제자리에 남도록 시선을 그쪽으로 돌린다.
-  // 줄일 때는 돌린 시선을 줄인 만큼 되돌려, 다 줄이면(1배) 처음 시선으로 돌아온다. 가게 안은 전처럼 가운데를 확대한다
-  function zoomBy(f, x, y) {
-    const z0 = zoom, z1 = clamp(z0 * f, 1, 24);
-    if (outside && z1 > z0) { const t = tanOf(VIEWS[view]) * 2 / h, ax = d => Math.atan(d * t / z0) - Math.atan(d * t / z1);
-      look[0] += ax(x - w / 2); look[1] -= ax(y - h / 2); }      // 화면 오른쪽은 yaw 가 커지는 쪽(rayAt 의 오른쪽 벡터 (cos, 0, -sin)), 위쪽은 pitch 가 커지는 쪽. 전에는 가로 부호가 거꾸로라 반대쪽으로 확대됐다
-    else if (outside && z0 > 1) { const k = (1 - 1 / z1) / (1 - 1 / z0); look = [look[0] * k, look[1] * k]; }
-    zoom = z1;
-  }
+  // 확대. 안과 밖 모두 화면 가운데(정면)만 확대한다. 밖에서 휠을 돌린 곳을 향해 시선을 돌리던 것은 고개가 틀어지는 느낌이라 뺐다
+  function zoomBy(f) { zoom = clamp(zoom * f, 1, 24); }
   // 밖에서 가게 안으로 들어오는 동안(Step inside), 시점이 아직 창 밖에 있으면 끌기, 휠, 두 손가락 확대를 받지 않는다. 창을 넘으면 다시 받는다
   const entering = () => !outside && tView < 1 && cur.pos[2] > ZA;
   canvas.addEventListener('pointerdown', e => { if (!free || entering()) return; glide = [0, 0]; dragV = [0, 0]; dragT = performance.now(); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; canvas.classList.add('drag'); });
@@ -1923,7 +1927,7 @@ function makeNet(Wt) {
 //</core>
 const $ = id => document.getElementById(id), net = makeNet(WGT), gate = $('gate'), pad = $('pad'), gp = pad.getContext('2d'), viz = $('viz'), gv = viz.getContext('2d'), word = $('word'), ask = $('ask');
 // 글자 종류 39가지. 대소문자 모양이 같은 글자(SAME)는 글자 하나만 보고는 정할 수 없고, 8번은 세로 막대(대문자 I 또는 소문자 l)다.
-const CHARS = WGT.chars, SAME = 'CKMOPSUVWXYZ', BAR = 8, TARGET = 'rain', userYaw = 0, userPitch = 0;
+const CHARS = WGT.chars, SAME = 'CKMOPSUVWXYZ', BAR = 8, TARGET = 'rain', userYaw = +(new URLSearchParams(location.search).get('yaw') || -0.25), userPitch = +(new URLSearchParams(location.search).get('pitch') || -0.1);   // 뒤집은 예시: 왼쪽 위에서 오른쪽 아래로 더 비스듬히 보이게 조금 더 돌리고 덜 내려다본다. 주소 뒤 ?yaw=&pitch= 로 바꿔 볼 수 있다
 let strokes = [], cur = null, PW = 0, PH = 0, dpr = 1, VW = 0, VH = 0, PX = 0, PY = 0, REG0 = 0, REG1 = 0;
 let mode = 'idle', timer = 0, groups = [], results = [], name = [], readT0 = 0, spans = [], spanPos = [], spanPx = 30, fails = 0, hold = null, stopped = false, vizDirty = true, padDirty = true;
 
@@ -1958,8 +1962,15 @@ function drawPad() {
   // Rain 으로 읽혀 들어갈 때는 손글씨가 0.9초에 걸쳐 흰색(#ece8e1)에서 첫 화면 "Rain" 과 같은 빗물 파랑으로 바뀐다. 획이 겹치는 곳이 진해지지 않게 투명도 없이 그 색에 가까운 불투명 색(#86b0d6)을 쓴다
   const ik = inkT ? Math.min(1, (performance.now() - inkT) / 900) : 0, ie = ik * ik * (3 - 2 * ik), ic = [[236, 134], [232, 176], [225, 214]].map(([a, b]) => Math.round(a + (b - a) * ie));
   if (ik > 0 && ik < 1) padDirty = true;
-  gp.strokeStyle = gp.fillStyle = `rgb(${ic})`; gp.lineWidth = Math.max(3, PH * 0.026); gp.lineCap = gp.lineJoin = 'round';
-  for (const s of strokes.concat(cur ? [cur] : [])) { gp.beginPath(); gp.moveTo(s[0][0], s[0][1]); for (const p of s) gp.lineTo(p[0], p[1]); gp.stroke(); if (s.length < 3) { gp.beginPath(); gp.arc(s[0][0], s[0][1], gp.lineWidth * 0.6, 0, 7); gp.fill(); } }
+  // 쓰는 동안에는 칸 밖으로 나간 획이 칸에서 잘려 보이지만, 신경망은 칸 밖 부분까지 읽는다. Rain 으로 들어갈 때(ok)는 화면 전체 판(ink)에 그려 칸 밖 부분까지 남긴다
+  let c = gp;
+  if (mode === 'ok') {
+    const ink = $('ink'), gr = gate.getBoundingClientRect(), pr = pad.getBoundingClientRect(), iw = Math.round(gate.clientWidth * dpr), ih = Math.round(gate.clientHeight * dpr);
+    if (ink.width !== iw || ink.height !== ih) { ink.width = iw; ink.height = ih; }
+    c = ink.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, gate.clientWidth, gate.clientHeight); c.globalAlpha = padAlpha; c.translate(pr.left - gr.left + pad.clientLeft, pr.top - gr.top + pad.clientTop);
+  }
+  c.strokeStyle = c.fillStyle = `rgb(${ic})`; c.lineWidth = Math.max(3, PH * 0.026); c.lineCap = c.lineJoin = 'round';
+  for (const s of strokes.concat(cur ? [cur] : [])) { c.beginPath(); c.moveTo(s[0][0], s[0][1]); for (const p of s) c.lineTo(p[0], p[1]); c.stroke(); if (s.length < 3) { c.beginPath(); c.arc(s[0][0], s[0][1], c.lineWidth * 0.6, 0, 7); c.fill(); } }
 }
 for (const ev of ['pointerup', 'touchend']) pad.addEventListener(ev, () => { try { window.cafe.unlock(); } catch (_) {} if (window.music && window.music.prime) window.music.prime(); });   // 누름을 못 받았던 획도 뗄 때 소리를 켠다   // 손가락은 누를 때가 아니라 뗄 때를 손짓으로 쳐 준다
 const at = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left - pad.clientLeft, e.clientY - r.top - pad.clientTop]; };
@@ -2001,31 +2012,54 @@ function startRead() {                             // 모든 글자를 한꺼번
   const ch = results.map(r => CHARS[r.best]), free = ch.map(c => SAME.includes(c)); let hi = 0, lo = 0;         // 모양이 같은 대소문자는 뒤 글자들을 보고 정하고, 막대는 대문자 I 로 적는다
   ch.forEach((c, i) => { if (i && !free[i] && results[i].best !== BAR) c === c.toUpperCase() ? hi++ : lo++; });
   name = ch.map((c, i) => !free[i] || hi > lo || i === 0 ? c : c.toLowerCase());
-  word.className = 'word fade'; word.innerHTML = name.map(c => `<span>${c}</span>`).join(''); spans = [...word.querySelectorAll('span')]; measure();
+  word.className = 'word fade'; word.innerHTML = name.map((c, i) => `<span style="color:${outCol(results[i].p[results[i].best], 1)}">${c}</span>`).join(''); spans = [...word.querySelectorAll('span')]; measure();      // 글자마다 그 글자로 읽은 확률의 색(출력 칸과 같은 actCol);
   gate.classList.add('reading'); mode = 'read'; readT0 = performance.now(); padDirty = true;
 }
+function placeWord() {                             // 뒤집은 예시: 읽은 단어를 출력 층 바로 아래 가운데에 둔다(가운데 두 출력 판 사이 밑, 조금 띄워서). 다 쌓인 뒤의 시점으로 화면 자리를 구한다
+  const N = results.length; if (!N || !VW) return;
+  const pl = camPlan(N), k = pl.F.length - 1; setCam(pl.c1[0], pl.c1[1], pl.F[k], pl.OX[k], pl.OY[k]);
+  // 출력 판 줄이 비스듬해서, 화면에서 본 가운데는 가운데 두 판 사이(글자 수가 홀수면 가운데 판)의 아래다. 그 두 판의 아래 모서리로 가로 가운데와 높이를 잡는다
+  const l = LAY[5], iL = Math.floor((N - 1) / 2), iR = Math.ceil((N - 1) / 2), corner = (i, sx) => { proj((i - (N - 1) / 2) * LW + XO(l.y) + sx * l.w / 2, l.y - l.h / 2, l.z); return [O[0], O[1]]; };
+  const A = corner(iL, iL === iR ? -1 : 1), B = corner(iR, iL === iR ? 1 : -1), bot = Math.max(corner(iL, -1)[1], corner(iL, 1)[1], corner(iR, -1)[1], corner(iR, 1)[1]);
+  // 판 줄이 오른쪽 위로 기울어 있어, 곧장 아래로 내리면 단어가 왼쪽으로 치우쳐 보였다. 줄에 수직인 방향(오른쪽 아래)으로 내린다
+  const P0 = corner(0, -1), P1 = corner(N - 1, 1), dl = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]) || 1, nx = -(P1[1] - P0[1]) / dl, ny = (P1[0] - P0[0]) / dl;   // (nx, ny): 줄에 수직, 아래쪽
+  const wh = word.offsetHeight, gx = (A[0] + B[0]) / 2, dd = (bot - (A[1] + B[1]) / 2) / Math.max(ny, 0.3) + wh * 0.02 + wh / 2;   // 가운데 두 판 아래 끝 바로 아래에 단어 가운데(띄움은 단어 높이의 2%, 전에는 25%)
+  word.style.textAlign = 'center'; word.style.right = 'auto'; word.style.left = (gx + nx * dd - word.offsetWidth / 2) + 'px'; word.style.top = ((A[1] + B[1]) / 2 + ny * dd - wh / 2) + 'px';
+}
 function measure() {
+  placeWord();
   const v = viz.getBoundingClientRect(); spanPos = spans.map(sp => { const r = sp.getBoundingClientRect(); return [r.left + r.width / 2 - v.left, r.top + r.height / 2 - v.top]; });
   if (spans.length) spanPx = parseFloat(getComputedStyle(spans[0]).fontSize);
 }
 
 // ---------- 신경망 그림. 글자마다 한 줄씩, 같은 신경망을 나란히 세우고 층을 뒤로 쌓는다. 칸의 밝기는 모두 실제 계산값이다.
-const LW = 32, DP = 520, KC = 10;                   // 글자 줄 간격, 원근 거리, 출력 칸 가로 수
+// 세로로 긴 화면(휴대폰): 옆으로 덜 펼치고(KX 1.5 → 0.45) 위아래 간격을 넓혀(YS 0.7 → 1.3) 좁은 폭에 크게 들어가게 한다. 처음 열 때의 화면 비율로 정한다
+const PORTRAIT = innerWidth < innerHeight * 0.75;
+const LW = 32, DP = 520, KC = 10,
+  KX = +(new URLSearchParams(location.search).get('kx') || (PORTRAIT ? 0.45 : 1.5)), XO = y => -KX * (y - YC);   // XO: 뒤집은 예시에서 층이 아래로 갈수록(진행할수록) 오른쪽으로 비켜 놓는 거리. 판 하나의 겹 묶음은 같은 높이라 함께 움직인다                   // 글자 줄 간격, 원근 거리, 출력 칸 가로 수
+// 칸 사이 빈 간격은 입력과 합성곱 세 층에서 같게 둔다(GAP). 전에는 채우는 비율만 정해서 간격이 0.16, 0.28, 0.35, 0.40 으로 뒤로 갈수록 벌어졌다
+const GAP = 0.18;      // 칸 크기도 뒤로 갈수록 크게 키우지 않는다: 1, 1.1, 1.2, 1.3 (전에는 1, 1.15, 1.6, 2.2)
 const LAY = [                                      // S x R 칸짜리 판이 C 겹. cell: 칸 크기, dz: 겹 사이 깊이, gy/gz: 앞 층과의 간격
-  { key: 'input', S: 28, R: 28, C: 1, cell: 1, dz: 0, gy: 0, gz: 0, fill: 0.84 },
-  { key: 'a1', S: 14, R: 14, C: net.C1, cell: 1.15, dz: 1.0, gy: 1.5, gz: 5, fill: 0.76 },
-  { key: 'a2', S: 7, R: 7, C: net.C2, cell: 1.6, dz: 0.6, gy: 1.5, gz: 3, fill: 0.78 },
-  { key: 'a3', S: 3, R: 3, C: net.C3, cell: 2.2, dz: 0.4, gy: 1.5, gz: 3, fill: 0.82 },
+  { key: 'input', S: 28, R: 28, C: 1, cell: 1, dz: 0, gy: 0, gz: 0, fill: 1 - GAP / 1 },
+  { key: 'a1', S: 14, R: 14, C: net.C1, cell: 1.1, dz: 1.0, gy: 1.5, gz: 5, fill: 1 - GAP / 1.1 },
+  { key: 'a2', S: 7, R: 7, C: net.C2, cell: 1.2, dz: 0.45, gy: 1.5, gz: 3, fill: 1 - GAP / 1.2 },
+  { key: 'a3', S: 3, R: 3, C: net.C3, cell: 1.3, dz: 0.24, gy: 1.5, gz: 3, fill: 1 - GAP / 1.3 },
   { key: 'h', S: 24, R: Math.ceil(net.FC / 24), C: 1, cell: 1.1, dz: 0, gy: 1.5, gz: 3, fill: 0.72 },
-  { key: 'p', S: KC, R: Math.ceil(net.NC / KC), C: 1, cell: 2.75, dz: 0, gy: 2, gz: 3, fill: 0.88 },
+  { key: 'p', S: KC, R: Math.ceil(net.NC / KC), C: 1, cell: 2.3, dz: 0, gy: 3.1, gz: 4.5, fill: 0.88 },      // 출력(알파벳) 판은 조금 작게: 칸 2.75 → 2.3. 중간 칸 층과의 거리는 조금 더 벌린다(gy 2 → 3.1, gz 3 → 4.5)
 ];
-let YC = 0, ZC = 0; { let y = -14, z = 0; for (const l of LAY) { l.w = l.S * l.cell; l.h = l.R * l.cell; y += l.gy; z += l.gz; l.y = y + l.h / 2; l.z = z; y += l.h; z += (l.C - 1) * l.dz; } YC = (y - 14) / 2; ZC = z / 2; }
+let YC = 0, ZC = 0; { let y = -14, z = 0; for (const l of LAY) { l.w = l.S * l.cell; l.h = l.R * l.cell; y += l.gy; z += l.gz; l.y = y + l.h / 2; l.z = z; y += l.h; z += (l.C - 1) * l.dz; } YC = (y - 14) / 2; ZC = z / 2;
+  const Q_ = new URLSearchParams(location.search), YS = +(Q_.get('ys') || (PORTRAIT ? 1.3 : 0.7)); for (const l of LAY) { l.y = YC + (YC - l.y) * YS; l.z = 2 * ZC - l.z; l.dz = -l.dz; } }   // YS: 위아래 간격을 줄여 옆으로 펼친 만큼 세로를 아낀다   // 뒤집은 예시: 입력이 왼쪽 위 뒤쪽, 결과가 오른쪽 아래 앞쪽. 층 자리만 가운데를 기준으로 거꾸로 두고, 판 안의 칸은 그대로
 const KORD = [...CHARS].map((_, i) => i).sort((a, b) => CHARS.charCodeAt(a) - CHARS.charCodeAt(b)), KPOS = []; KORD.forEach((k, i) => KPOS[k] = i);   // 출력 칸 순서: A~Z, 그다음 소문자
 // 시간표(초). 0 손글씨가 제자리에서 칸으로 바뀜 → 0.3 입력 판으로 올라감 → 합성곱 층 셋을 차례로 훑음 → 중간 칸 → 출력 칸 → 고른 글자가 문장으로
-const TS = [0, 1.0, 1.5, 1.95, 2.35, 2.75], DUR = [0, 0.6, 0.55, 0.5], TWIN = 3.25, TFLY = 3.4, FLY = 0.6, TEND = 4.3;
+const TS = [0, 1.35, 2.5, 3.45, 4.2, 4.55], DUR = [0, 0.8, 0.6, 0.4], TWIN = 5.05, TFLY = 5.2, FLY = 0.6, TEND = 6.1, MOVE = 0.35;   // 뒤집은 예시: 합성곱 층마다 창이 칸을 하나씩 계산한다(0.8, 0.6, 0.4 초). 계산하는 동안 시점은 멈춰 있고, 층 사이 MOVE 초 동안만 다음 층이 보이는 자리로 옮겨 간다(전체 4.3 → 6.1 초)
+// 합성곱 층의 창 진행. 층 li 의 출력 칸(S x S)을 위 줄부터 왼쪽에서 오른쪽으로 하나씩, 층 안에서는 같은 속도로 계산한다(한 칸 약 0.005, 0.014, 0.05 초)
+function scanDone(li, t) { const n = LAY[li].S * LAY[li].R; return n * cl((t - TS[li]) / DUR[li]); }      // 시각 t 까지 계산이 끝난 칸 수(소수: 지금 칸을 얼마나 지났는지)
 const cl = t => t < 0 ? 0 : t > 1 ? 1 : t, ease = t => 1 - Math.pow(1 - cl(t), 3), eio = t => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, u) => a + (b - a) * u;
 const hash = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const NLEV = 6, LEV = Array.from({ length: NLEV }, (_, i) => `rgba(255,238,208,${(0.16 + 0.84 * (i + 1) / NLEV).toFixed(2)})`), GOLD = '#f2c46d', FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+// outCol: 출력 칸, 출력층 선, 날아가는 글자, 읽은 단어의 색. actCol 과 같은 금색에서 노란 쪽이지만 채도를 낮췄다(낮으면 hsl 40, 28%, 57%, 높으면 hsl 45, 42%, 62%)
+const outCol = (v, a) => { const u = Math.min(1, Math.max(0, v)); return `hsla(${40 + 5 * u}, ${28 + 14 * u}%, ${57 + 5 * u}%, ${a})`; };
+// actCol: 값 v(0..1)에 따른 색. 주황으로 가지 않고 금색에서 노란 쪽으로만 움직인다: 낮으면 차분한 금색(hsl 38, 55%, 56%), 높으면 밝은 노란 금색(hsl 46, 85%, 64%)
+const NLEV = 6, LEV = Array.from({ length: NLEV }, (_, i) => `rgba(232,216,188,${(0.14 + 0.74 * (i + 1) / NLEV).toFixed(2)})`), actCol = (v, a) => { const u = Math.min(1, Math.max(0, v)); return `hsla(${38 + 8 * u}, ${55 + 30 * u}%, ${56 + 8 * u}%, ${a})`; }, FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const cam = { cy: 1, sy: 0, cp: 1, sp: 0, f: 1, ox: 0, oy: 0 }, O = [0, 0, 0, 0];
 function setCam(yaw, pitch, f, ox, oy) { cam.cy = Math.cos(yaw); cam.sy = Math.sin(yaw); cam.cp = Math.cos(pitch); cam.sp = Math.sin(pitch); cam.f = f; cam.ox = ox; cam.oy = oy; }
 function proj(x, y, z) {                           // 위에서 조금 내려다보는 시점. 뒤쪽 층일수록 화면 위로 간다
@@ -2035,7 +2069,7 @@ function proj(x, y, z) {                           // 위에서 조금 내려다
 function fitCam(yaw, pitch, n, l0, l1, cap) {      // 층 l0~l1 이 신경망 자리(문장 아래, 쓰는 칸 위)에 꽉 차도록 배율과 위치를 정한다
   setCam(yaw, pitch, 1, 0, 0); let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
   for (let li = l0; li <= l1; li++) { const l = LAY[li], hx = (n - 1) / 2 * LW + l.w / 2 + 1, hy = l.h / 2 + 1;
-    for (const x of [-hx, hx]) for (const y of [l.y - hy, l.y + hy]) for (const z of [l.z, l.z + (l.C - 1) * l.dz]) { proj(x, y, z); a = Math.min(a, O[0]); b = Math.max(b, O[0]); c = Math.min(c, O[1]); d = Math.max(d, O[1]); } }
+    for (const x of [-hx, hx]) for (const y of [l.y - hy, l.y + hy]) for (const z of [l.z, l.z + (l.C - 1) * l.dz]) { proj(x + XO(l.y), y, z); a = Math.min(a, O[0]); b = Math.max(b, O[0]); c = Math.min(c, O[1]); d = Math.max(d, O[1]); } }
   const x0 = VW * 0.05, x1 = VW * 0.95, f = Math.min((x1 - x0) / (b - a), (REG1 - REG0) / (d - c), cap);
   return [yaw, pitch, f, (x0 + x1) / 2 - f * (a + b) / 2, (REG0 + REG1) / 2 - f * (c + d) / 2];
 }
@@ -2044,8 +2078,8 @@ function slabsAt(t) {                              // 시각 t 에 나와 있는
   const out = [];
   for (let li = 0; li < 6; li++) { const l = LAY[li], s = LAY[li - 1];
     for (let c = 0; c < l.C; c++) {
-      const e = li === 0 ? cl((t - 0.85) / 0.3) : li <= 3 ? ease((t - TS[li] + 0.1 - c * 0.22 / l.C) / 0.32) : ease((t - TS[li]) / 0.3); if (e <= 0 && li) continue;
-      out.push([li, c, e, li ? lerp(s.y, l.y, e) : l.y, li ? lerp(s.z + (s.C - 1) * s.dz, l.z + c * l.dz, e) : 0]);
+      const e = li === 0 ? cl((t - 0.85) / 0.3) : li <= 3 ? (t >= TS[li] ? 1 : 0) : ease((t - TS[li]) / 0.3); if (e <= 0 && li) continue;   // 합성곱 층은 판이 밀려 나오지 않고 제자리에 있다. 칸이 계산될 때마다 하나씩 붙어 판이 만들어진다
+      out.push([li, c, e, li ? lerp(s.y, l.y, e) : l.y, li ? lerp(s.z + (s.C - 1) * s.dz, l.z + c * l.dz, e) : l.z]);
     } }
   return out;
 }
@@ -2055,52 +2089,64 @@ function slabsAt(t) {                              // 시각 t 에 나와 있는
 let plan = null;
 function camPlan(N) {
   const key = [N, VW, VH, REG0, REG1].join(); if (plan && plan.key === key) return plan;
-  const dt = 1 / 60, K = Math.ceil(TEND / dt) + 1, W = Math.round(0.35 / dt), g = new Float64Array(K), cx = new Float64Array(K), cy = new Float64Array(K);
-  const fx0 = VW * 0.04, fx1 = VW * 0.96, top = REG0 + 0.03 * (REG1 - REG0);      // 시각화가 들어갈 자리: 인식된 단어 아래부터 입력판 위까지
-  const ang = fitCam(0.2 + userYaw, 0.5 + userPitch, N, 0, 5, 1e9); let fe = 1e9;
+  const dt = 1 / 60, K = Math.ceil(TEND / dt) + 1, W = Math.round(0.35 / dt), g = new Float64Array(K), cx = new Float64Array(K), cy = new Float64Array(K), hy0 = new Float64Array(K);
+  const fx0 = VW * 0.04, fx1 = VW * 0.96,
+    top = REG0 + 0.03 * (REG1 - REG0);      // 시각화가 들어갈 자리: 인식된 단어 아래부터 입력판 위까지
+  const ang = fitCam(-0.2 + userYaw, 0.5 + userPitch, N, 0, 5, 1e9); let fe = 1e9;
   { setCam(ang[0], ang[1], 1, 0, 0); let a = 1e9, b = -1e9, c = 1e9, d = -1e9;   // 다 쌓인 뒤의 배율. 처음부터 이 배율로 보여, 잉크 칸이 마지막 입력 판 크기 그대로 날아간다(처음에 크게 당겨 보지 않는다)
     for (const [li, , e, y, z] of slabsAt(TEND)) { const l = LAY[li], gs = li ? 0.55 + 0.45 * e : 1, hx = (N - 1) / 2 * LW + gs * l.w / 2 + 1, hy = gs * l.h / 2 + 1;
-      for (const x of [-hx, hx]) for (const yy of [y - hy, y + hy]) { proj(x, yy, z); a = Math.min(a, O[0]); b = Math.max(b, O[0]); c = Math.min(c, O[1]); d = Math.max(d, O[1]); } }
+      for (const x of [-hx, hx]) for (const yy of [y - hy, y + hy]) { proj(x + XO(y), yy, z); a = Math.min(a, O[0]); b = Math.max(b, O[0]); c = Math.min(c, O[1]); d = Math.max(d, O[1]); } }
     fe = Math.min((fx1 - fx0) / (b - a), (REG1 - top) / (d - c)); }
-  const c0 = fitCam(0, 0.1, N, 0, 0, fe), c1 = fitCam(0.2 + userYaw, 0.5 + userPitch, N, 0, 5, fe);
+  const Y1 = -0.2 + userYaw, P1 = 0.5 + userPitch, c0 = fitCam(Y1 * 0.85, 0.1 + (P1 - 0.1) * 0.85, N, 0, 0, fe), c1 = fitCam(Y1, P1, N, 0, 5, fe);   // 뒤집은 예시: 처음부터 마지막 각도에 가깝게 보고(85%), 남은 만큼만 조금 돈다
   for (let k = 0; k < K; k++) {
-    const t = k * dt, cu = eio((t - 0.95) / 2.2); setCam(lerp(c0[0], c1[0], cu), lerp(c0[1], c1[1], cu), 1, 0, 0); let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+    const t = k * dt, cu = eio((t - 0.95) / 3.4); setCam(lerp(c0[0], c1[0], cu), lerp(c0[1], c1[1], cu), 1, 0, 0); let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
     for (const [li, , e, y, z] of slabsAt(t)) { const l = LAY[li], gs = li ? 0.55 + 0.45 * e : 1, hx = (N - 1) / 2 * LW + gs * l.w / 2 + 1, hy = gs * l.h / 2 + 1;
-      for (const x of [-hx, hx]) for (const yy of [y - hy, y + hy]) { proj(x, yy, z); a = Math.min(a, O[0]); b = Math.max(b, O[0]); c = Math.min(c, O[1]); d = Math.max(d, O[1]); } }
-    g[k] = Math.min(Math.exp(lerp(Math.log(c0[2]), Math.log(c1[2]), cu)), (fx1 - fx0) / (b - a), (REG1 - top) / (d - c)); cx[k] = (a + b) / 2; cy[k] = (c + d) / 2;
+      for (const x of [-hx, hx]) for (const yy of [y - hy, y + hy]) { proj(x + XO(y), yy, z); a = Math.min(a, O[0]); b = Math.max(b, O[0]); c = Math.min(c, O[1]); d = Math.max(d, O[1]); } }
+    g[k] = Math.min(Math.exp(lerp(Math.log(c0[2]), Math.log(c1[2]), cu)), (fx1 - fx0) / (b - a), (REG1 - top) / (d - c)); cx[k] = (a + b) / 2; cy[k] = (c + d) / 2; hy0[k] = (d - c) / 2;
   }
   const m = new Float64Array(K), F = new Float64Array(K), OX = new Float64Array(K), OY = new Float64Array(K);
   for (let k = 0; k < K; k++) { let v = 1e9; for (let j = k; j < Math.min(K, k + 2 * W + 1); j++) v = Math.min(v, g[j]); m[k] = v; }
   const box = (a, back, fwd) => { const o = new Float64Array(K); for (let k = 0; k < K; k++) { let sm = 0, n = 0; for (let j = Math.max(0, k - back); j <= Math.min(K - 1, k + fwd); j++) { sm += a[j]; n++; } o[k] = sm / n; } return o; };
-  const f2 = box(box(m, W, 0), W, 0), x2 = box(box(cx, W, W), W, W), y2 = box(box(cy, W, W), W, W);      // 배율은 지난 값만으로(들어갈 만큼 작게), 가운데는 앞뒤로
-  for (let k = 0; k < K; k++) { F[k] = f2[k]; OX[k] = (fx0 + fx1) / 2 - F[k] * x2[k]; OY[k] = (top + REG1) / 2 - F[k] * y2[k]; }
+  const f2 = box(box(m, W, 0), W, 0), x2 = box(box(cx, W, W), W, W), y2 = box(box(cy, W, W), W, W), h2 = box(box(hy0, W, W), W, W);      // 배율은 지난 값만으로(들어갈 만큼 작게), 가운데는 앞뒤로
+  for (let k = 0; k < K; k++) { const wv = eio((k * dt - 0.5) / 3.8);       // 처음에는 화면 가운데 아래(쓰는 칸 바로 위)에서 시작해, 층이 쌓이는 동안 제자리(왼쪽 위에서 오른쪽 아래로 펼친 자리)로 옮겨 간다
+    F[k] = f2[k]; OX[k] = lerp(VW / 2, (fx0 + fx1) / 2 + (PORTRAIT ? 0 : VW * 0.03), wv) - F[k] * x2[k]; OY[k] = lerp(REG1 - F[k] * h2[k] - 4, (top + REG1) / 2, wv) - F[k] * y2[k]; }      // 입력 판이 큰 왼쪽 위로 무게가 쏠려 보여서 최종 자리를 화면 폭의 3% 오른쪽으로(휴대폰은 폭이 꽉 차서 옮기지 않는다)
   return plan = { key, dt, F, OX, OY, c0, c1 };
+}
+// 멈췄다 움직이는 시점. 시점 경로(camPlan)에서 멈춰 설 자리 다섯 곳을 뽑는다: 입력 판이 나올 때, 합성곱 세 층이 각각 다 쌓였을 때, 끝.
+// 층을 계산하는 동안에는 그 층이 다 보이는 자리에 멈춰 있고, 다음 층 계산 직전 MOVE 초 동안만 다음 자리로 옮겨 간다. 마지막 이동은 3층이 끝난 뒤 중간 칸이 나오기 전까지
+function camAt(pl, t) {
+  const samp = tau => { const u = Math.min(Math.max(tau, 0), TEND) / pl.dt, k = Math.min(pl.F.length - 2, u | 0), fr = u - k, cu = eio((tau - 0.95) / 3.4);
+    return [lerp(pl.c0[0], pl.c1[0], cu), lerp(pl.c0[1], pl.c1[1], cu), lerp(pl.F[k], pl.F[k + 1], fr), lerp(pl.OX[k], pl.OX[k + 1], fr), lerp(pl.OY[k], pl.OY[k + 1], fr)]; };
+  const KEY = [0.9, TS[1] + DUR[1] + 0.05, TS[2] + DUR[2] + 0.05, TS[3] + DUR[3] + 0.05, TEND], MV = [[TS[1] - MOVE, TS[1]], [TS[2] - MOVE, TS[2]], [TS[3] - MOVE, TS[3]], [TS[3] + DUR[3], TS[4]]];
+  let j = 0; while (j < MV.length && t >= MV[j][1]) j++;
+  if (j === MV.length) return samp(KEY[j]);
+  const a = samp(KEY[j]), w = eio((t - MV[j][0]) / (MV[j][1] - MV[j][0])); if (w <= 0) return a;
+  const b = samp(KEY[j + 1]); return [lerp(a[0], b[0], w), lerp(a[1], b[1], w), Math.exp(lerp(Math.log(a[2]), Math.log(b[2]), w)), lerp(a[3], b[3], w), lerp(a[4], b[4], w)];
 }
 function drawViz(t) {
   gv.setTransform(dpr, 0, 0, dpr, 0, 0); gv.clearRect(0, 0, VW, VH);
   const N = results.length; if (!N || t < 0) return;
   // 시점: 입력 판을 가까이서 정면으로 보다가, 층이 쌓이는 동안 뒤로 물러나며 위로 올라간다
-  const laneX = i => (i - (N - 1) / 2) * LW, list = [], slabs = slabsAt(t), pl = camPlan(N), u = Math.min(Math.max(t, 0), TEND) / pl.dt, k = Math.min(pl.F.length - 2, u | 0), fr = u - k;
-  const cu = eio((t - 0.95) / 2.2);
-  setCam(lerp(pl.c0[0], pl.c1[0], cu), lerp(pl.c0[1], pl.c1[1], cu), lerp(pl.F[k], pl.F[k + 1], fr), lerp(pl.OX[k], pl.OX[k + 1], fr), lerp(pl.OY[k], pl.OY[k + 1], fr));
-  for (const [li, c, e, y, z] of slabs) for (let i = 0; i < N; i++) { proj(laneX(i), y, z); list.push([O[3], li, c, i, e, y, z]); }
+  const laneX = i => (i - (N - 1) / 2) * LW, list = [], slabs = slabsAt(t), pl = camPlan(N);
+  setCam(...camAt(pl, t));
+  for (const [li, c, e, y, z] of slabs) for (let i = 0; i < N; i++) { proj(laneX(i) + XO(y), y, z); list.push([O[3], li, c, i, e, y, z]); }
   list.sort((p, q) => q[0] - p[0]);                 // 먼 것부터 그려서 가까운 판이 뒤 판을 가린다
   gv.textAlign = 'center'; gv.textBaseline = 'middle'; gv.lineWidth = 1;
   for (const [, li, c, i, e, y, z] of list) {
-    const l = LAY[li], Rr = results[i], g = li ? 0.55 + 0.45 * e : 1; proj(laneX(i), y, z);
+    const l = LAY[li], Rr = results[i], g = li ? 0.55 + 0.45 * e : 1; proj(laneX(i) + XO(y), y, z);
     const k = O[2], sx = O[0], sy = O[1], ax = cam.cy * k * g, by = cam.cp * k * g, sh = cam.sy * cam.sp * k * g, cw = Math.max(1, Math.abs(ax) * l.cell * l.fill), ch = Math.max(1, Math.abs(by) * l.cell * l.fill);
     const hw = l.w / 2 + 0.35, hh = l.h / 2 + 0.35, n = li === 4 ? net.FC : li === 5 ? net.NC : l.S * l.R;
     const see = li >= 1 && li <= 3 ? [1, 0.84, 0.68, 0.52][li] : 1;     // 합성곱 층은 뒤로 갈수록(겹이 많고 촘촘할수록) 더 비쳐서, 위에서 봐도 뒤 겹의 켜진 칸이 보인다
     gv.globalAlpha = Math.min(1, e * 1.6) * see;    // 판 바탕
     // 판 바탕: 모서리를 조금 둥글리고, 테두리는 넓고 흐린 선 위에 가는 선을 겹쳐 가장자리가 부드럽게 번진다
     const Q = [[sx - hw * ax, sy + hh * by - hw * sh], [sx + hw * ax, sy + hh * by + hw * sh], [sx + hw * ax, sy - hh * by + hw * sh], [sx - hw * ax, sy - hh * by - hw * sh]];
-    const rr = Math.min(6, 0.07 * Math.min(Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), Math.hypot(Q[2][0] - Q[1][0], Q[2][1] - Q[1][1])));
+    const rr = li === 0 ? 0 : Math.min(6, 0.07 * Math.min(Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), Math.hypot(Q[2][0] - Q[1][0], Q[2][1] - Q[1][1])));      // 입력 판은 모서리를 둥글리지 않는다
     gv.beginPath(); gv.moveTo((Q[3][0] + Q[0][0]) / 2, (Q[3][1] + Q[0][1]) / 2);
     for (let v = 0; v < 4; v++) gv.arcTo(Q[v][0], Q[v][1], Q[(v + 1) % 4][0], Q[(v + 1) % 4][1], rr);
     gv.closePath();
-    gv.fillStyle = 'rgba(14,15,19,0.93)'; gv.fill();
-    gv.strokeStyle = 'rgba(236,232,225,0.04)'; gv.lineWidth = 3; gv.stroke(); gv.strokeStyle = 'rgba(236,232,225,0.09)'; gv.lineWidth = 1; gv.stroke();
-    let front = 0, on = false; if (li >= 1 && li <= 3) { const u = (t - TS[li]) / DUR[li]; front = u * (l.S + 3) - 1.5; on = u < 1.25; }
+    if (li < 1 || li > 3) { gv.fillStyle = 'rgba(14,15,19,0.93)'; gv.fill();      // 합성곱 층은 큰 판 바탕을 그리지 않는다: 미리 있는 판 안에서 계산되는 것이 아니라, 계산된 칸이 하나씩 붙어 판이 된다
+    gv.strokeStyle = 'rgba(236,232,225,0.04)'; gv.lineWidth = 3; gv.stroke(); gv.strokeStyle = 'rgba(236,232,225,0.09)'; gv.lineWidth = 1; gv.stroke(); }
+    let done = 0; if (li >= 1 && li <= 3) done = scanDone(li, t);
     const src = li === 0 ? Rr.input : li === 5 ? Rr.p : Rr[l.key], norm = li === 0 || li === 5 ? 1 : Rr.mx[l.key], off = c * l.S * l.R, G = groups[i], pg = cl((t - TS[5] - 0.2) / 0.3);
     for (let idx = 0; idx < n; idx++) {
       const col = idx % l.S, r = (idx / l.S) | 0, ux = (col - (l.S - 1) / 2) * l.cell, uy = ((l.R - 1) / 2 - r) * l.cell; let b, X = sx + ux * ax, Y = sy - uy * by + ux * sh, W = cw, H = ch;
@@ -2108,49 +2154,82 @@ function drawViz(t) {
         b = src[idx];
         if (b >= 0.06) { const fl = eio((t - 0.3 - hash(idx + i * 997) * 0.2 - r * 0.004) / 0.55), s0 = G.cs * 0.9; X = lerp(PX + G.cx + (col - 13.5) * G.cs, X, fl); Y = lerp(PY + G.cy + (r - 13.5) * G.cs, Y, fl) - Math.sin(fl * Math.PI) * 16; W = lerp(s0, cw, fl); H = lerp(s0, ch, fl); }
       } else if (li <= 3) {                        // 합성곱 층: 왼쪽에서 오른쪽으로 훑으며 값이 채워진다. 훑는 자리는 잠깐 더 밝다
-        b = Math.pow(src[off + idx] / norm, 0.8) * cl(front - col); if (on) b += 0.4 * Math.max(0, 1 - Math.abs(front - col) / 1.5);
+        // 칸(패치)은 창이 그 자리를 계산하는 순간에 생긴다: 그 전에는 빈칸 자국도 그리지 않고, 계산되면 조금 작게 나타나 0.18 초 동안 부드럽게 제 크기가 된다. 막 생긴 칸은 잠깐 조금 밝다
+        const age = (done - idx) * DUR[li] / (l.S * l.R);      // 이 칸이 계산된 뒤 지난 시간(초). 0 이하면 아직
+        if (age <= 0) { W = H = 0; b = 0; } else { const pop = eio(age / 0.18); W *= 0.55 + 0.45 * pop; H *= 0.55 + 0.45 * pop; b = Math.pow(src[off + idx] / norm, 0.8) + 0.2 * (1 - pop); }
       } else if (li === 4) { const rr = cl((t - TS[4] - 0.05 - hash(idx * 7 + i) * 0.28) / 0.12); b = Math.pow(src[idx] / norm, 0.8) * rr + (rr > 0 && rr < 1 ? 0.45 : 0); }
       else b = Math.sqrt(src[KORD[idx]]) * pg;       // 출력: 글자 종류마다 확률
       bx[idx] = X; bY[idx] = Y; bw[idx] = W; bh[idx] = H; bl[idx] = b < 0.06 ? 0 : Math.min(NLEV, 1 + ((b * NLEV) | 0));
     }
-    if ((li === 0 || li >= 4 || c === 0) && cw >= 2) { gv.fillStyle = 'rgba(236,232,225,0.07)'; gv.beginPath(); for (let idx = 0; idx < n; idx++) if (!bl[idx]) gv.rect(bx[idx] - bw[idx] / 2, bY[idx] - bh[idx] / 2, bw[idx], bh[idx]); gv.fill(); }
-    if (li === 0) gv.globalAlpha = cl(t / 0.25); else if (see < 1) gv.globalAlpha = Math.min(1, e * 1.6) * (0.6 + 0.4 * see);
-    for (let L = 1; L <= NLEV; L++) { let any = false; for (let idx = 0; idx < n; idx++) if (bl[idx] === L) { if (!any) { gv.beginPath(); any = true; } gv.rect(bx[idx] - bw[idx] / 2, bY[idx] - bh[idx] / 2, bw[idx], bh[idx]); } if (any) { gv.fillStyle = LEV[L - 1]; gv.fill(); } }
+    if ((li === 0 || li >= 4) && cw >= 2) { gv.fillStyle = 'rgba(236,232,225,0.07)'; gv.beginPath(); for (let idx = 0; idx < n; idx++) if (!bl[idx]) gv.rect(bx[idx] - bw[idx] / 2, bY[idx] - bh[idx] / 2, bw[idx], bh[idx]); gv.fill(); }
+    if (li >= 1 && li <= 3) {                      // 합성곱 층: 계산된 칸마다 불투명한 어두운 조각을 칸 간격 크기로 깐다. 조각이 하나씩 붙으며 빈틈없는 판이 되고, 값이 0 인 칸도 조각으로 남는다
+      gv.globalAlpha = [0, 0.32, 0.35, 0.38][li]; gv.fillStyle = 'rgb(22,23,28)'; gv.beginPath();      // 조각 불투명도: 뒤 층으로 갈수록 조금씩 진하게(1층 0.32, 2층 0.35, 3층 0.38)
+      for (let idx = 0; idx < n; idx++) if (bw[idx] > 0) { const tw = bw[idx] / l.fill * 0.97, th = bh[idx] / l.fill * 0.97; gv.rect(bx[idx] - tw / 2, bY[idx] - th / 2, tw, th); }
+      gv.fill(); gv.strokeStyle = 'rgba(236,232,225,0.06)'; gv.lineWidth = 0.6; gv.stroke();
+    }
+    if (li === 0) gv.globalAlpha = cl(t / 0.25); else if (see < 1) gv.globalAlpha = 0.52 + 0.4 * see;
+    for (let L = 1; L <= NLEV; L++) { let any = false; for (let idx = 0; idx < n; idx++) if (bl[idx] === L) { if (!any) { gv.beginPath(); any = true; } gv.rect(bx[idx] - bw[idx] / 2, bY[idx] - bh[idx] / 2, bw[idx], bh[idx]); } if (any) { gv.fillStyle = li === 5 ? outCol(L / NLEV, 0.14 + 0.74 * L / NLEV) : LEV[L - 1]; gv.fill(); } }      // 출력 칸은 확률에 따라 색도 바뀐다: 낮으면 금색, 높으면 노란 금색
     if (li === 5) {                                // 출력 칸의 글자 이름, 고른 칸은 금색
       const px = ch * 0.74, w = KPOS[Rr.best], pop = ease((t - TWIN) / 0.25);
       if (px >= 6) { gv.font = `500 ${px}px ${FONT}`; gv.fillStyle = 'rgba(236,232,225,0.5)'; for (let idx = 0; idx < n; idx++) if (idx !== w || pop <= 0) gv.fillText(CHARS[KORD[idx]], bx[idx], bY[idx] + px * 0.06); }
-      if (pop > 0) { const s = 1 + 0.5 * Math.sin(pop * Math.PI) + 0.12 * pop, W = bw[w] * s, H = bh[w] * s; gv.fillStyle = GOLD; gv.fillRect(bx[w] - W / 2, bY[w] - H / 2, W, H);
+      if (pop > 0) { const s = 1 + 0.2 * Math.sin(pop * Math.PI) + 0.08 * pop, W = bw[w] * s, H = bh[w] * s; gv.fillStyle = outCol(Rr.p[Rr.best], 0.72); gv.fillRect(bx[w] - W / 2, bY[w] - H / 2, W, H);      // 고른 칸의 금색은 조금 옅게
         if (px * s >= 6) { gv.font = `700 ${px * s}px ${FONT}`; gv.fillStyle = '#0b0c0f'; gv.fillText(name[i], bx[w], bY[w] + px * s * 0.06); } }
     }
   }
   gv.globalAlpha = 1;
-  const P = (li, i, ux, uy, zc) => { const l = LAY[li]; proj(laneX(i) + ux, l.y + uy, l.z + (zc || 0)); return [O[0], O[1]]; };
+  const P = (li, i, ux, uy, zc) => { const l = LAY[li]; proj(laneX(i) + ux + XO(l.y), l.y + uy, l.z + (zc || 0)); return [O[0], O[1]]; };
   const cellAt = (li, i, idx, vy) => { const l = LAY[li]; return P(li, i, (idx % l.S - (l.S - 1) / 2) * l.cell, ((l.R - 1) / 2 - ((idx / l.S) | 0) + vy) * l.cell); };
-  for (let li = 1; li <= 3; li++) {                 // 훑는 빛: 앞 층의 세로 줄 하나가 다음 층의 세로 줄 하나로 이어진다
-    const u = (t - TS[li]) / DUR[li]; if (u <= 0 || u >= 1) continue; const l = LAY[li], s = LAY[li - 1], xn = cl((u * (l.S + 3) - 1.5) / l.S) - 0.5, a = Math.min(1, u * 8, (1 - u) * 8);
+  // 합성곱 창: 다음 층 칸 하나는 앞 층 모든 필터 판의 4x4 자리에서 나온다(3x3 합성곱 뒤 2x2 최대 풀링이라 보폭 2). 앞 층 맨 뒤 판 위에 그 창을 그리고,
+  // 창 네 모서리에서 지금 계산하는 칸(다음 층 첫 판)으로 선을 모은다. 창과 선의 색은 지금 계산한 칸의 활성값으로 정한다: 낮으면 차분한 금색, 높으면 밝은 노란 금색(actCol)
+  for (let li = 1; li <= 3; li++) {
+    const l = LAY[li], s = LAY[li - 1], n = l.S * l.R, done = scanDone(li, t); if (done <= 0 || done >= n) continue;
+    const k = Math.min(n - 1, done | 0), r = (k / l.S) | 0, c = k % l.S, a = Math.min(1, (t - TS[li]) * 12, (TS[li] + DUR[li] - t) * 12);
+    const r0 = Math.max(0, 2 * r - 1), r1 = Math.min(s.R - 1, 2 * r + 2), c0 = Math.max(0, 2 * c - 1), c1 = Math.min(s.S - 1, 2 * c + 2), zs = (s.C - 1) * s.dz;
+    const sx0 = (c0 - 0.5 - (s.S - 1) / 2) * s.cell, sx1 = (c1 + 0.5 - (s.S - 1) / 2) * s.cell, sy0 = ((s.R - 1) / 2 - r0 + 0.5) * s.cell, sy1 = ((s.R - 1) / 2 - r1 - 0.5) * s.cell;
+    const ox0 = (c - 0.5 - (l.S - 1) / 2) * l.cell, ox1 = ox0 + l.cell, oy0 = ((l.R - 1) / 2 - r + 0.5) * l.cell, oy1 = oy0 - l.cell;
     for (let i = 0; i < N; i++) {
-      const A = P(li - 1, i, xn * s.w, -s.h / 2), B = P(li - 1, i, xn * s.w, s.h / 2), C = P(li, i, xn * l.w, l.h / 2), D = P(li, i, xn * l.w, -l.h / 2);
-      gv.globalAlpha = a; gv.fillStyle = 'rgba(242,196,109,0.05)'; gv.beginPath(); gv.moveTo(A[0], A[1]); gv.lineTo(B[0], B[1]); gv.lineTo(C[0], C[1]); gv.lineTo(D[0], D[1]); gv.closePath(); gv.fill();
-      gv.strokeStyle = 'rgba(242,196,109,0.2)'; gv.lineWidth = 1; gv.beginPath(); gv.moveTo(B[0], B[1]); gv.lineTo(C[0], C[1]); gv.moveTo(A[0], A[1]); gv.lineTo(D[0], D[1]); gv.stroke();
-      gv.strokeStyle = 'rgba(242,196,109,0.72)'; gv.lineWidth = 1.5; gv.beginPath(); gv.moveTo(A[0], A[1]); gv.lineTo(B[0], B[1]); gv.moveTo(D[0], D[1]); gv.lineTo(C[0], C[1]); gv.stroke();
+      const A_ = results[i][l.key], mx = results[i].mx[l.key] || 1; let v = 0; for (let ch = 0; ch < l.C; ch++) v = Math.max(v, A_[ch * n + k]);
+      const LC = (_i, _n, al) => actCol(Math.pow(v / mx, 0.8), al);      // 창, 선, 막대 색은 지금 계산한 칸의 값(필터 중 가장 큰 활성값, 층 최댓값으로 나눔)으로 정한다
+      const W = [P(li - 1, i, sx0, sy0, zs), P(li - 1, i, sx1, sy0, zs), P(li - 1, i, sx1, sy1, zs), P(li - 1, i, sx0, sy1, zs)];
+      const Q = [P(li, i, ox0, oy0), P(li, i, ox1, oy0), P(li, i, ox1, oy1), P(li, i, ox0, oy1)];
+      gv.globalAlpha = a; gv.fillStyle = LC(i, N, 0.02);      // 창과 선은 정신없지 않게 옅게
+      for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; gv.beginPath(); gv.moveTo(W[e][0], W[e][1]); gv.lineTo(W[f][0], W[f][1]); gv.lineTo(Q[f][0], Q[f][1]); gv.lineTo(Q[e][0], Q[e][1]); gv.closePath(); gv.fill(); }
+      gv.strokeStyle = LC(i, N, 0.08); gv.lineWidth = 1; gv.beginPath(); for (let e = 0; e < 4; e++) { gv.moveTo(W[e][0], W[e][1]); gv.lineTo(Q[e][0], Q[e][1]); } gv.stroke();      // 창과 칸을 잇는 선은 연하게, 창 테두리는 그대로
+      gv.strokeStyle = LC(i, N, 0.38); gv.lineWidth = 1.2; gv.beginPath(); gv.moveTo(W[3][0], W[3][1]); for (const w of W) gv.lineTo(w[0], w[1]); gv.stroke();
+      // 더 앞 층들: 지금 칸이 실제로 보는 자리(수용 영역)를 층마다 거슬러 그린다. 한 층 앞으로 갈 때마다 행 범위 [a, b] 가 [2a-1, 2b+2] 로 넓어진다(가장자리에서 잘림).
+      // 앞 층의 창은 지금 창과 함께 옮겨 가고, 앞으로 갈수록 선이 옅어진다(한 층마다 0.65 배)
+      let ra = r0, rb = r1, ca = c0, cb = c1, Wn = W.map(w => [w[0], w[1]]), fade = 1;
+      for (let m = li - 1; m >= 1; m--) {
+        const q = LAY[m - 1], zq = (q.C - 1) * q.dz; ra = Math.max(0, 2 * ra - 1); rb = Math.min(q.R - 1, 2 * rb + 2); ca = Math.max(0, 2 * ca - 1); cb = Math.min(q.S - 1, 2 * cb + 2); fade *= 0.65;
+        const qx0 = (ca - 0.5 - (q.S - 1) / 2) * q.cell, qx1 = (cb + 0.5 - (q.S - 1) / 2) * q.cell, qy0 = ((q.R - 1) / 2 - ra + 0.5) * q.cell, qy1 = ((q.R - 1) / 2 - rb - 0.5) * q.cell;
+        const V = [P(m - 1, i, qx0, qy0, zq), P(m - 1, i, qx1, qy0, zq), P(m - 1, i, qx1, qy1, zq), P(m - 1, i, qx0, qy1, zq)];
+        gv.strokeStyle = LC(i, N, 0.08 * fade); gv.lineWidth = 1; gv.beginPath(); for (let e = 0; e < 4; e++) { gv.moveTo(V[e][0], V[e][1]); gv.lineTo(Wn[e][0], Wn[e][1]); } gv.stroke();
+        gv.strokeStyle = LC(i, N, 0.38 * fade); gv.lineWidth = 1.1; gv.beginPath(); gv.moveTo(V[3][0], V[3][1]); for (const v of V) gv.lineTo(v[0], v[1]); gv.stroke();
+        Wn = V;
+      }
+      // 지금 계산한 패치: 같은 자리의 모든 필터 판을 꿰뚫는 막대(앞 판에서 뒤 판까지). 필터 수만큼 깊이가 있는 한 덩어리라는 것을 입체로 보인다
+      const zb = (l.C - 1) * l.dz + Math.sign(l.dz || 1) * 0.3, F = Q, B = [P(li, i, ox0, oy0, zb), P(li, i, ox1, oy0, zb), P(li, i, ox1, oy1, zb), P(li, i, ox0, oy1, zb)];
+      const face = (q, al) => { gv.fillStyle = LC(i, N, al); gv.beginPath(); gv.moveTo(q[0][0], q[0][1]); for (const v of q) gv.lineTo(v[0], v[1]); gv.closePath(); gv.fill(); };
+      face(B, 0.15); face([F[0], F[1], B[1], B[0]], 0.26); face([F[3], F[2], B[2], B[3]], 0.18); face([F[0], F[3], B[3], B[0]], 0.22); face([F[1], F[2], B[2], B[1]], 0.22);   // 뒤, 위, 아래, 왼쪽, 오른쪽 면
+      gv.fillStyle = 'rgba(232,216,188,0.36)'; gv.beginPath(); gv.moveTo(F[0][0], F[0][1]); for (const v of F) gv.lineTo(v[0], v[1]); gv.closePath(); gv.fill();     // 앞면은 밝게
+      gv.strokeStyle = 'rgba(232,216,188,0.26)'; gv.lineWidth = 1; gv.beginPath(); for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; gv.moveTo(F[e][0], F[e][1]); gv.lineTo(F[f][0], F[f][1]); gv.moveTo(B[e][0], B[e][1]); gv.lineTo(B[f][0], B[f][1]); gv.moveTo(F[e][0], F[e][1]); gv.lineTo(B[e][0], B[e][1]); } gv.stroke();
     }
   }
   gv.globalAlpha = 1;
   if (t > TS[4]) {                                  // 마지막 합성곱 층에서 가장 크게 켜진 중간 칸으로 가는 선
-    const q = ease((t - TS[4]) / 0.4), l3 = LAY[3]; gv.strokeStyle = 'rgba(255,238,208,0.2)'; gv.lineWidth = 1; gv.beginPath();
-    for (let i = 0; i < N; i++) { const A = P(3, i, 0, l3.h / 2, (l3.C - 1) * l3.dz); for (const j of results[i].top) { const B = cellAt(4, i, j, -0.5); gv.moveTo(A[0], A[1]); gv.lineTo(lerp(A[0], B[0], q), lerp(A[1], B[1], q)); } }
+    const q = ease((t - TS[4]) / 0.4), l3 = LAY[3]; gv.strokeStyle = 'rgba(255,238,208,0.26)'; gv.lineWidth = 1; gv.beginPath();
+    for (let i = 0; i < N; i++) { const A = P(3, i, 0, -l3.h / 2, (l3.C - 1) * l3.dz); for (const j of results[i].top) { const B = cellAt(4, i, j, 0.5); gv.moveTo(A[0], A[1]); gv.lineTo(lerp(A[0], B[0], q), lerp(A[1], B[1], q)); } }
     gv.stroke();
   }
   if (t > TS[5] + 0.2) {                            // 고른 글자에 가장 크게 기여한 중간 칸에서 출력 칸으로 가는 선
-    const q = eio((t - TS[5] - 0.2) / 0.35); gv.strokeStyle = 'rgba(242,196,109,0.6)'; gv.lineWidth = 1.1; gv.beginPath();
-    for (let i = 0; i < N; i++) { const B = cellAt(5, i, KPOS[results[i].best], -0.5); for (const j of results[i].votes) { const A = cellAt(4, i, j, 0.5); gv.moveTo(A[0], A[1]); gv.lineTo(lerp(A[0], B[0], q), lerp(A[1], B[1], q)); } }
-    gv.stroke();
+    const q = eio((t - TS[5] - 0.2) / 0.35); gv.lineWidth = 1.1;      // 선과 고른 칸의 색은 그 글자로 읽은 확률로 정한다: 낮으면 금색, 높으면 노란 금색(actCol)
+    for (let i = 0; i < N; i++) { gv.strokeStyle = outCol(results[i].p[results[i].best], 0.36); gv.beginPath(); const B = cellAt(5, i, KPOS[results[i].best], 0.5); for (const j of results[i].votes) { const A = cellAt(4, i, j, -0.5); gv.moveTo(A[0], A[1]); gv.lineTo(lerp(A[0], B[0], q), lerp(A[1], B[1], q)); } gv.stroke(); }
   }
   if (t > TFLY && spanPos.length === N) {           // 고른 글자가 출력 칸에서 문장 속 제자리로 날아간다
-    const stag = Math.min(0.04, 0.25 / N), kpx = Math.abs(cam.cp) * cam.f * LAY[5].cell * 1.1; gv.fillStyle = GOLD;
+    const stag = Math.min(0.04, 0.25 / N), kpx = Math.abs(cam.cp) * cam.f * LAY[5].cell * 1.1;   // 날아가는 글자도 단어와 같은 색: 글자마다 확률의 색(actCol)
     for (let i = 0; i < N; i++) { const q = eio((t - TFLY - i * stag) / FLY); if (q <= 0 || q >= 1) continue;
-      const A = cellAt(5, i, KPOS[results[i].best], 0), px = lerp(kpx, spanPx, q); gv.font = `600 ${px}px ${FONT}`;
-      gv.fillText(name[i], lerp(A[0], spanPos[i][0], q), lerp(A[1], spanPos[i][1], q) - Math.sin(q * Math.PI) * 22 + px * 0.04); }
+      const A = cellAt(5, i, KPOS[results[i].best], 0), px = lerp(kpx, spanPx, q); gv.font = `600 ${px}px ${FONT}`; gv.fillStyle = outCol(results[i].p[results[i].best], 1);
+      gv.fillText(name[i], lerp(A[0], spanPos[i][0], q), lerp(A[1], spanPos[i][1], q) - Math.sin(q * Math.PI) * 10 + px * 0.04); }
   }
 }
 function syncWord(t) { const stag = Math.min(0.04, 0.25 / Math.max(1, spans.length)); spans.forEach((sp, i) => sp.classList.toggle('in', t >= TFLY + i * stag + FLY)); }   // 글자는 날아와 닿는 순간에 채워진다
@@ -2182,7 +2261,7 @@ function resize() {
   if (stopped) return; dpr = Math.min(2, devicePixelRatio || 1); const st = gate.getBoundingClientRect();
   for (const c of [viz, pad]) { const r = c.getBoundingClientRect(), cw = c.clientWidth, chh = c.clientHeight; c.width = Math.round(cw * dpr); c.height = Math.round(chh * dpr);
     if (c === viz) { VW = cw; VH = chh; } else { if (PW && (PW !== cw || PH !== chh) && mode !== 'ok') { strokes = []; cur = null; results = []; groups = []; word.innerHTML = ''; spans = []; mode = 'idle'; gate.classList.remove('reading'); } PW = cw; PH = chh; PX = r.left - st.left + pad.clientLeft; PY = r.top - st.top + pad.clientTop; } }
-  REG0 = word.getBoundingClientRect().bottom - st.top + 6; REG1 = PY - 12; measure(); vizDirty = padDirty = true;
+  REG0 = st.height * 0.05; REG1 = PY - 16 - word.offsetHeight * 1.25; measure(); vizDirty = padDirty = true;   // 뒤집은 예시: 시각화는 화면 위쪽부터 쓰고, 아래는 출력 층 밑에 단어가 들어갈 높이만큼 비운다
 }
 addEventListener('resize', resize); resize();
 $('padWait').classList.add('gone');                // 여기까지 오면 손글씨를 받을 수 있다. 장면 셰이더는 아직 번역 중일 수 있고, 다 쓴 뒤에도 안 끝났으면 enterWhenReady 가 기다린다
@@ -2252,7 +2331,8 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
   let player = null, ids = [], order = [], ad = true, playing = false, arrived = false, fade = 0, fading = false, VOL = VOL_IN, held = false, needTap = false, primed = false;      // 음악 크기: 가게 안 50, 밖(Step outside) 18. 보는 자리가 창을 넘는 동안 둘 사이를 오간다
   function paint() {
     let name = ''; try { name = (player.getVideoData() || {}).title || ''; } catch (e) {}
-    title.textContent = ad ? 'after the ad' : needTap ? 'tap to play' : name; bPlay.innerHTML = playing && !ad ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing && !ad ? 'Pause' : 'Play');
+    const wait = ad || (gap && Date.now() - gapWall > 3000);     // 곡 사이(gap)가 3 초 넘게 이어지면 광고가 붙은 것으로 보고 같은 글을 띄운다(곡을 넘긴 뒤 광고 동안 유튜브가 '재생 중'을 알리지 않아 ad 로는 잡히지 않았다)
+    title.textContent = wait ? 'after the ad' : needTap ? 'tap to play' : name; bPlay.innerHTML = playing && !ad ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing && !ad ? 'Pause' : 'Play');
     box.hidden = !player; if (window.cafe) window.cafe.duck = arrived && playing && !ad ? 0.7 : 1;       // 음악이 나오는 동안에는 가게 소리를 줄인다
   }
   const loud = () => { let v = 0; clearInterval(fade); fading = true; player.unMute(); player.setVolume(0); fade = setInterval(() => { v = Math.min(VOL, v + 2); player.setVolume(v); if (v >= VOL) { clearInterval(fade); fading = false; } }, 120); setTimeout(check, 1500); };
@@ -2263,7 +2343,7 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
     let m = false, st = -2; try { m = player.isMuted(); st = player.getPlayerState(); } catch (e) {}
     needTap = m || (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING); paint();
   }
-  const tap = () => { if (!needTap || !player) return; needTap = false; held = false; player.unMute(); player.setVolume(VOL); player.playVideo(); paint(); setTimeout(check, 1500); };
+  const tap = () => { if (!needTap || !player) return; needTap = false; held = false; if (gap) { player.playVideo(); paint(); return; } player.unMute(); player.setVolume(VOL); player.playVideo(); paint(); setTimeout(check, 1500); };
   for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, tap, true);
   // 재생 목록(광고부터)은 페이지가 열리자마자 음소거로 튼다(음소거 자동 재생은 대부분의 브라우저가 허락한다). 브라우저가 막아 아직 안 돌고 있으면
   // 손글씨를 처음 쓰는 손짓 안에서 다시 튼다. 그 손짓 안에서 음소거를 잠깐 풀었다가 다시 건다: 휴대폰 브라우저가 손짓 안에서 소리를 한 번 허락한 플레이어는
@@ -2295,11 +2375,12 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
   // 곡 시각이 다시 흐르면 광고가 끝난 것으로 보고 소리를 서서히 되돌린다(광고 동안 곡 시각이 멈춰 있다는 가정은 유튜브 문서로 확인하지 못했다)
   // 곡이 끝나 다음 곡으로 넘어가는 사이(gap)에도 광고가 붙을 수 있어, 곡이 1.2 초 남으면 미리 음소거한다. 다음 곡이 1 초 넘게 흐르는 것을 본 뒤에 소리를 서서히 되돌린다.
   // gap 은 끝나던 곡의 video_id, gapAt 은 그때의 곡 시각. 같은 곡이 다시 걸리면(섞은 순서의 첫 곡) 시각이 처음으로 돌아간 것으로 판단한다
-  let lastT = -1, still = 0, gap = null, gapAt = 0;
+  let lastT = -1, still = 0, gap = null, gapAt = 0, gapWall = 0;
   const vidNow = () => { try { return (player.getVideoData() || {}).video_id || ''; } catch (e) { return ''; } };
-  function toGap(ct) { if (gap || !player) return; gap = vidNow() || '?'; gapAt = ct; clearInterval(fade); fading = false; player.mute(); }
+  function toGap(ct) { if (gap || !player) return; gap = vidNow() || '?'; gapAt = ct; gapWall = Date.now(); clearInterval(fade); fading = false; player.mute(); }
   setInterval(() => {
     if (!player || !ids.length) return;
+    if (gap) paint();
     let st = -2, ct = 0; try { st = player.getPlayerState(); ct = player.getCurrentTime() || 0; } catch (e) { return; }
     if (st === YT.PlayerState.PLAYING) {
       still = Math.abs(ct - lastT) < 0.05 ? still + 1 : 0;
@@ -2311,7 +2392,7 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
     }
     lastT = ct;
   }, 500);
-  bPlay.onclick = () => { if (!player || ad) return; if (playing) { held = true; player.pauseVideo(); } else { held = false; needTap = false; player.unMute(); player.setVolume(VOL); player.playVideo(); } };   // 직접 멈춘 동안에는 tap to play 를 띄우지 않는다
+  bPlay.onclick = () => { if (!player || ad) return; if (playing) { held = true; player.pauseVideo(); } else if (gap) { held = false; needTap = false; player.playVideo(); } else { held = false; needTap = false; player.unMute(); player.setVolume(VOL); player.playVideo(); } };   // 직접 멈춘 동안에는 tap to play 를 띄우지 않는다. 곡 사이(광고일 수 있다)에는 음소거를 풀지 않고 틀기만 한다: 전에는 곡을 넘긴 뒤 광고에서 멈췄을 때 재생을 누르면 광고 소리가 났다. 소리는 다음 곡이 1 초 넘게 흐른 뒤 되돌린다
   bNext.onclick = () => { if (player && !ad) next(); };
   window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, forceTap() { needTap = true; held = false; paint(); }, prime, get state() { return { ready: !!player, ad, gap, playing, arrived, needTap, held, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), idx: player && player.getPlaylistIndex ? player.getPlaylistIndex() : -1, title: title.textContent }; } };
   window.onYouTubeIframeAPIReady = () => { new YT.Player('yt', { height: '200', width: '200', playerVars: { autoplay: 0, rel: 0, playsinline: 1 },
