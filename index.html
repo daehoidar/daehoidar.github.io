@@ -273,8 +273,13 @@
       float y = max(rd.y, 0.0); vec2 cp = rd.xz / (0.25 + y) * 1.3 + uT * 0.012;
       float cl = noise(cp), puff = smoothstep(0.55, 0.85, 0.65 * cl + 0.35 * noise(cp * 2.7 + 5.0)), sd = max(dot(rd, uSunD), 0.0);
       vec3 col = mix(skyBase(y) * (0.75 + 0.5 * cl), mix(skyBase(y), gAmb * 0.9 + uSunC * 0.22 + 0.01, 0.75 * puff), uClear);     // 흐리면 온통 구름, 개면 뭉게구름 몇 점
+      // 노을: 장면이 낮과 밤 사이(uDay 0.5 근처, 아침 6:30, 저녁 18:50 언저리)일 때 지평선 쪽 하늘이 주황으로, 그 위가 분홍빛으로 물든다.
+      // 해 쪽(길 끝)이 가장 진하고 반대쪽도 조금 물든다. 흐리면 구름 너머로 옅게(갠 날의 0.3 배)
+      float tw = exp(-pow((uDay - 0.5) / 0.2, 2.0)), sdir = 0.5 + 0.5 * dot(normalize(rd.xz + 1e-4), normalize(uSunD.xz + 1e-4));
+      col += tw * mix(0.3, 1.0, uClear) * (0.45 + 0.55 * sdir * sdir) * mix(vec3(0.35, 0.14, 0.2), vec3(0.8, 0.35, 0.1), exp(-y / 0.35)) * exp(-y);
       vec2 sg = vec2(atan(rd.x, rd.z) * 140.0, rd.y * 180.0);      // 맑은 밤의 별
-      col += uClear * (1.0 - smoothstep(0.0, 0.25, uDay)) * (1.0 - puff) * step(0.992, h21(floor(sg))) * smoothstep(0.3, 0.05, length(fract(sg) - 0.5)) * smoothstep(0.03, 0.3, rd.y) * 0.5;
+      float hb = h21(floor(sg) + 17.3), br = 0.2 + 1.1 * hb * hb * hb;          // 별마다 밝기가 다르다: 대부분 흐리고(0.2 배 근처) 드물게 밝은 별(1.3 배까지)이 있고, 밝은 별은 조금 크다
+      col += uClear * (1.0 - smoothstep(0.0, 0.25, uDay)) * (1.0 - puff) * step(0.992, h21(floor(sg))) * smoothstep(mix(0.2, 0.34, hb), 0.05, length(fract(sg) - 0.5)) * smoothstep(0.03, 0.3, rd.y) * 0.38 * br;
       col += uSunC * (smoothstep(0.9994, 0.9998, sd) * 8.0 + pow(sd, 24.0) * 0.1) * (1.0 - 0.8 * puff);
       return col + uFlash * vec3(0.8, 0.9, 1.2) * (0.4 + cl);
     }
@@ -456,7 +461,7 @@
         col = vec3(0.09, 0.05, 0.03) * li;
         if (abs(u - 3.35) < 0.36 && v > 0.14 && v < 2.15) col = abs(u - 3.06) < 0.02 && abs(v - 1.1) < 0.2 ? vec3(0.5, 0.38, 0.15) * li : vec3(1.0, 0.58, 0.26) * (0.1 + 0.12 * v) * uRoom;
       }
-      if (abs(abs(u) - 1.6) < 0.7 && v > 4.5 && v < 6.3) col = u > 0.0 ? vec3(0.8, 0.55, 0.3) * 0.5 : skyBase(0.3) * 0.3;
+      if (abs(abs(u) - 1.6) < 0.7 && v > 4.5 && v < 6.3) col = u > 0.0 ? mix(skyBase(0.3) * 0.3, vec3(0.8, 0.55, 0.3) * 0.5, uBulb) : skyBase(0.3) * 0.3;      // 가게 위층 창 둘: 오른쪽은 불이 켜져 있고 로고를 누르면 같이 꺼진다
       return col;
     }
     // 벽 재료: 벽돌, 콘크리트, 어두운 타일, 밝은 미장
@@ -603,7 +608,8 @@
     }
     float capsule(vec3 p, vec3 a, vec3 b, float r) { vec3 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r; }
     // part 0 윗옷, 1 바지, 2 피부(얼굴, 목, 손), 3 우산 천, 4 우산대, 5 머리카락, 6 신발. sty: 머리 모양(0 짧은 머리, 1 긴 머리, 2 묶은 머리, 3 단발, 4 을 더하면 여성 체형, 소수부는 가슴, 허리, 골반 치수를 뽑는 씨앗), 긴 외투(2 를 더하면 나이 든 사람, 소수부는 윗옷 길이), 장화(소수부는 몸통 굵기)
-    float walkD(vec3 q, float ph, bool umb, vec3 sty, out int part) {
+    float walkD(vec3 q, float ph, float um, vec3 sty, out int part) {
+      bool umb = um > 0.5 && um < 1.5, shut = um > 1.5, fold = um > 2.5;      // um: 0 우산 없음, 1 펼친 우산을 쓴다, 2 접은 장우산을 손에 든다, 3 접은 짧은 우산을 손에 든다
       float sw = sin(ph), cw = cos(ph), l1 = 0.05 * max(cw, 0.0), l2 = 0.05 * max(-cw, 0.0);
       // 체형은 실루엣만 조금 다르게: 여성은 어깨가 좁고 허리가 들어가며 골반이 조금 넓고 다리가 조금 가늘다. 남성은 어깨가 넓고 몸통이 곧다
       // 몸통 굵기 wf: 0.86~0.99 배(예전 굵기가 1). 가운데(약 0.92)에 몰리게 뽑는다. 몸통, 골반은 그대로, 어깨와 다리는 절반만 따른다
@@ -666,12 +672,18 @@
         if (stick < d) { d = stick; part = 4; }
         if (can < d) { d = can; part = 3; }
       }
+      if (shut) {                                     // 접은 우산: 앞으로 흔드는 손(hA)에 손잡이를 쥐고, 접힌 천이 아래로 늘어진다. 끝은 걸음에 맞춰 손과 같이 흔들린다
+        vec3 top = hA + vec3(0.0, -0.06, 0.03), tip = hA + (fold ? vec3(0.03 + 0.02 * sw, -0.3, 0.05) : vec3(0.08 + 0.05 * sw, -0.74, 0.07));      // 다리에 묻히지 않게 몸 바깥쪽으로 조금 벌어져 늘어진다. 짧은 우산은 30 cm 쯤의 굵은 통
+        float rod = fold ? rcone(u, top, tip, 0.04, 0.032) : rcone(u, top, tip, 0.042, 0.012), grip = capsule(u, hA + vec3(0.0, 0.03, 0.0), top, 0.014);
+        if (rod < d) { d = rod; part = 3; }
+        if (grip < d) { d = grip; part = 4; }
+      }
       return d;
     }
     void walkers(vec3 ro, vec3 rd, inout float t, inout vec3 col, inout bool hit) {
       vec3 inv = 1.0 / (rd + (step(0.0, rd) * 2.0 - 1.0) * 1e-5), nn;
       for (int i = 0; i < 4; i++) {
-        vec4 w = uWalk[i], c = uWalkC[i], e4 = uWalkD[i]; if (c.w < 0.5) continue; bool umb = c.w > 1.5;
+        vec4 w = uWalk[i], c = uWalkC[i], e4 = uWalkD[i]; if (c.w < 0.5) continue; float umb = floor(max(c.w - 1.0, 0.0) + 0.5);
         float hs = c.z, h = slab(ro, inv, vec3(w.x - 0.72, 0.0, w.y - 0.72), vec3(w.x + 0.72, 2.14 * hs, w.y + 0.72), nn);
         if (h < 0.0 || h > t) continue;
         float s = h, wc = cos(w.z), wsn = sin(w.z); int part; vec3 sty = vec3(e4.x, e4.w, floor(c.x / 24.0) + fract(c.x));
@@ -1079,7 +1091,7 @@
         if (p.y < 0.25) { alb = vec3(0.1, 0.058, 0.032) * (1.0 - 0.25 * step(0.235, p.y)); ao *= 0.75 + 0.25 * smoothstep(0.0, 0.08, p.y); }      // 받침: 조금 어둡고, 위 가장자리에 가는 줄, 바닥에 닿는 곳은 그늘
       }
       else alb = p.y > 1.14 ? vec3(0.05, 0.035, 0.03) : vec3(0.16, 0.17, 0.2);
-      vec3 col = alb * warm(p, n) * ao + em;
+      vec3 col = alb * warm(p, n) * ao + em * uBulb;     // 포스와 카드 단말기 화면도 로고를 누르면 전구와 같이 꺼진다
       float a = max(dot(rd.xz, rd.xz), 1e-6);
       for (int i = 0; i < 7; i++) {                   // 전구와 전깃줄
         vec3 oc = bulb(i) - ro; float tc = dot(oc, rd), tl = dot(oc.xz, rd.xz) / a;
@@ -1360,9 +1372,10 @@
   // 노인: 대부분 회색 쪽(회색 60%, 흰빛 은발 30%), 염색한 검정이나 진갈색 10%
   const pickOf = (cum, ids) => { const r = Math.random(); for (let i = 0; i < cum.length; i++) if (r < cum[i]) return ids[i]; return ids[ids.length - 1]; };
   const hairColor = old => old ? pickOf([0.6, 0.9, 0.95], [3, 8, 0, 1]) : pickOf([0.4, 0.7, 0.85, 0.95, 0.97, 0.985], [0, 1, 2, 4, 5, 6, 7]);
+  let rainedT = 0;                                  // 마지막으로 비가 오던 장면 시각(초)
   function spawnWalker(w, t, first) {
     w.v = 1.0 + 0.6 * Math.random(); w.t0 = first ? t - Math.random() * (w.path.L + 20) / w.v : t + w.gap * (0.4 + 1.2 * Math.random());
-    w.on = Math.random() < 0.65 * busy(S.hour); w.umb = Math.random() < Math.min(1, S.rain / 0.12);     // 비가 조금이라도 오면 대개 우산을 쓴다
+    w.on = Math.random() < 0.65 * busy(S.hour); w.umb = Math.random() < Math.min(1, S.rain / 0.12) ? 1 : t - rainedT < 600 && Math.random() < 0.7 ? (Math.random() < 0.5 ? 2 : 3) : 0;     // 비가 조금이라도 오면 대개 우산을 쓴다(1). 안 쓴 사람도 비가 그친 지 10분 안이면 열에 일곱은 접은 우산을 손에 든다(장우산 2, 짧은 우산 3 반반)
     const boot = Math.random() < 0.25 * Math.min(1, S.rain / 0.3) ? (Math.random() < 0.75 ? 1 : 2) : 0;     // 비가 오면 넷에 하나꼴로 장화(검정 셋에 노랑 하나)
     // 체형은 반반. 머리 모양은 체형에 따라 고르는 비율만 다르다(여성 짧은 15%, 긴 35%, 묶은 25%, 단발 25% / 남성 85%, 5%, 5%, 5%). 키는 여성이 조금 작게
     const fem = Math.random() < 0.5 ? 1 : 0, P = fem ? [0.15, 0.5, 0.75] : [0.85, 0.9, 0.95], r = Math.random(), hair = r < P[0] ? 0 : r < P[1] ? 1 : r < P[2] ? 2 : 3;
@@ -1503,7 +1516,7 @@
     // 방울은 거의 1초 동안 느리게 기어가다 멈춰, 빗줄기와 방울이 서로 다른 때에 멈추는 것처럼 보였다
     sp += clamp(S.speed - sp, -2 * dt, 2 * dt);
     if (Math.abs(S.speed - sp) < 1e-3) sp = S.speed;
-    T += dt * sp;
+    T += dt * sp; if (S.rain > 0.02) rainedT = T;
     const gust = S.wind * 4 + (0.5 * Math.sin(T * 0.23) + 0.3 * Math.sin(T * 0.61)) * (0.3 + Math.abs(S.wind));   // 바람은 조금씩 세졌다 약해진다
     fall = wrap(fall + FALL * dt * sp, 1024 * CELL[1]);
     drift = wrap(drift + gust * dt * sp, 1024 * CELL[0]);
@@ -1593,14 +1606,14 @@
       if (wk.t0 === undefined || T < wk.t0 - 600) spawnWalker(wk, T, true);
       let s = (T - wk.t0) * wk.v; if (s > wk.path.L) { spawnWalker(wk, T, false); s = (T - wk.t0) * wk.v; }
       const on = wk.on && s >= 0 && s <= wk.path.L, at = walkAt(wk.path, Math.min(Math.max(s, 0), wk.path.L));
-      return { v: [at[0], at[1], at[2], s * Math.PI * 2 / ((1.1 + 0.25 * wk.v) * (wk.old ? 0.75 : 1))], c: [wk.c[0], wk.c[1], wk.c[2], on ? (wk.umb ? 2 : 1) : 0], d: wk.d };
+      return { v: [at[0], at[1], at[2], s * Math.PI * 2 / ((1.1 + 0.25 * wk.v) * (wk.old ? 0.75 : 1))], c: [wk.c[0], wk.c[1], wk.c[2], on ? 1 + wk.umb : 0], d: wk.d };
     });
     // 들어오는 장면 동안 가게 앞 가까이(±9 m) 있던 행인은 숨기고, 그 사람은 그 바퀴가 끝날 때까지 숨긴 채 둔다(전에는 구간을 벗어나는 순간 ±9 m 에서 갑자기 나타났다)
     walk.forEach((w, i) => { const near = w.v[1] < 3 && Math.abs(w.v[0]) < 9, run = WALK[i].t0;
       if (near && !free) keepOff.walk[i] = run; if (keepOff.walk[i] !== run) keepOff.walk[i] = false;
       if (keepOff.walk[i] !== false) w.c = [w.c[0], w.c[1], w.c[2], 0]; });
     traffic = { cars: cars.map(c => c.v), walk: walk.map(w => [...w.v.slice(0, 2), w.c[3]]) };
-    if (cafe.pose) { const p = cafe.pose; walk.forEach((w, i) => { w.c = [...w.c]; w.c[3] = i ? 0 : 1; });     // 시험용: 한 사람을 정한 자리, 방향, 머리 모양으로 세운다
+    if (cafe.pose) { const p = cafe.pose; walk.forEach((w, i) => { w.c = [...w.c]; w.c[3] = i ? 0 : 1 + (p.um || 0); });     // 시험용: 한 사람을 정한 자리, 방향, 머리 모양으로 세운다
       walk[0].v = [p.x, p.z || 1.7, p.a !== undefined ? p.a : p.dir < 0 ? Math.PI : 0, 0.6]; walk[0].d = [p.st, p.hc !== undefined ? p.hc : p.old ? 3 : 1, 0, (p.old ? 2 : 0) + (p.coat || 0)]; walk[0].c[0] = p.w === undefined ? 0.5 : p.w; if (p.h) walk[0].c[2] = p.h; }
     gl.uniform4fv(u('uWalk'), walk.flatMap(w => w.v)); gl.uniform4fv(u('uWalkC'), walk.flatMap(w => w.c)); gl.uniform4fv(u('uWalkD'), walk.flatMap(w => w.d));
     gl.uniform4fv(u('uCar'), cars.flatMap(c => c.v)); gl.uniform4fv(u('uCarS'), cars.flatMap(c => c.s));
@@ -1627,8 +1640,8 @@
         rainGain.gain.setTargetAtTime(pour * 0.14 * indoor, at, 0.1);
       } else rainGain.gain.setTargetAtTime(pour * mix(0.5, 0.14, indoor), at, 0.1);
       rainLp.frequency.setTargetAtTime(mix(7000, 1300, indoor), at, 0.1);
-      const cv = mix(0.04, 0.5, indoor) * live * (window.cafe.duck || 1);
-      const pv = day * (1 - sm(S.rain / 0.1)) * mix(0.5, 0.18, indoor) * live;      // 새소리(park_ambience): 낮에 비가 거의 그쳐야 들린다. 안에서는 창 너머로 작게
+      const cv = mix(0.06, 0.8, indoor) * live * (window.cafe.duck || 1);      // 가게 소리: 안 0.8(음악이 나오면 0.7 배로 0.56), 밖 0.06
+      const pv = day * (1 - sm(S.rain / 0.1)) * mix(0.9, 0.4, indoor) * live;      // 새소리(park_ambience): 낮에 비가 거의 그쳐야 들린다. 안에서는 창 너머로 작게
       if (cafeG) { cafeG.gain.setTargetAtTime(cv, at, 0.1); parkG.gain.setTargetAtTime(pv, at, 0.1); }
       else { cafeA.volume = clamp(cv, 0, 1); parkA.volume = clamp(pv, 0, 1); }
     }
@@ -1730,13 +1743,16 @@
   function zoomBy(f, x, y) {
     const z0 = zoom, z1 = clamp(z0 * f, 1, 24);
     if (outside && z1 > z0) { const t = tanOf(VIEWS[view]) * 2 / h, ax = d => Math.atan(d * t / z0) - Math.atan(d * t / z1);
-      look[0] -= ax(x - w / 2); look[1] -= ax(y - h / 2); }
+      look[0] += ax(x - w / 2); look[1] -= ax(y - h / 2); }      // 화면 오른쪽은 yaw 가 커지는 쪽(rayAt 의 오른쪽 벡터 (cos, 0, -sin)), 위쪽은 pitch 가 커지는 쪽. 전에는 가로 부호가 거꾸로라 반대쪽으로 확대됐다
     else if (outside && z0 > 1) { const k = (1 - 1 / z1) / (1 - 1 / z0); look = [look[0] * k, look[1] * k]; }
     zoom = z1;
   }
-  canvas.addEventListener('pointerdown', e => { if (!free) return; glide = [0, 0]; dragV = [0, 0]; dragT = performance.now(); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; canvas.classList.add('drag'); });
+  // 밖에서 가게 안으로 들어오는 동안(Step inside), 시점이 아직 창 밖에 있으면 끌기, 휠, 두 손가락 확대를 받지 않는다. 창을 넘으면 다시 받는다
+  const entering = () => !outside && tView < 1 && cur.pos[2] > ZA;
+  canvas.addEventListener('pointerdown', e => { if (!free || entering()) return; glide = [0, 0]; dragV = [0, 0]; dragT = performance.now(); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; canvas.classList.add('drag'); });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return;
+    if (entering()) { p[0] = e.clientX; p[1] = e.clientY; return; }
     if (pts.size === 1 && !outside) { const k = 2 * cur.tan / h, v = VIEWS[view], dx = -(e.clientX - p[0]) * k, dy = (e.clientY - p[1]) * k, now = performance.now(), dtm = Math.max(8, now - dragT) / 1000;
       look[0] += dx; look[1] = clamp(look[1] + dy, -1.45 - v.pitch, 1.5 - v.pitch);
       dragV = [mix(dragV[0], dx / dtm, 0.4), mix(dragV[1], dy / dtm, 0.4)]; dragT = now; }      // 손을 뗄 때 이어 갈 속도(최근 움직임 위주로 고른다)
@@ -1775,7 +1791,11 @@
   function holdSfx(hold) { if (hold === sfxHeld) return; sfxHeld = hold; for (const a of timedSfx) { if (hold) a.pause(); else a.play().catch(() => {}); } }
   function flicker() {
     if (flick !== null || !document.body.classList.contains('arrived') || S.speed === 0) return;     // 시간이 멈춘 동안에는 전등도 반응하지 않는다
-    flick = 0; flickAt = performance.now(); sfx('images/flicker_off.mp3', 0.85);     // flick: 깜빡임이 시작된 뒤 흐른 시간(초), 시간이 멈춘 동안은 늘지 않는다
+    flick = 0; flickAt = performance.now(); sfx('images/flicker_off.mp3', 0.85);
+    if (S.rain < 0.01 && wx.rain < 0.01) {          // 비가 완전히 그쳤을 때 누르면 불이 꺼지는 순간부터 처음 날씨(비 0.6, 안개 0.3, 바람 0.2)로 서서히 돌아가고,
+      wx.rain = 0.6; wx.fog = 0.3; wx.wind = 0.2;    // 처음처럼 3분 뒤 서울 날씨를 다시 받아 그쪽으로 옮겨 간다(못 받으면 처음처럼 저절로 바뀌는 날씨)
+      seoul = null; seoulAt = -1e9; freeT = 0; wxNext = wxClock + 1 + Math.random() * 2;
+    }     // flick: 깜빡임이 시작된 뒤 흐른 시간(초), 시간이 멈춘 동안은 늘지 않는다
   }
   document.querySelector('.brand b').addEventListener('click', flicker);
   function catAt(x, y) {                            // 시선이 탁자 위 고양이(셰이더의 CAT 둘레, 반지름 0.22 공)에 닿는가
@@ -1841,13 +1861,14 @@
   const release = e => { const one = pts.size === 1; pts.delete(e.pointerId); pinch = 0; if (!pts.size) canvas.classList.remove('drag');
     if (one && !outside && performance.now() - dragT < 80) { const sp = Math.hypot(dragV[0], dragV[1]), m = Math.min(1, 3 / Math.max(sp, 1e-6)); glide = [dragV[0] * m, dragV[1] * m]; } };   // 멈췄다가 뗀 것이면 이어 돌지 않는다. 너무 빠르게 튕겨도 초당 3 라디안까지만
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('wheel', e => { if (!free) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  canvas.addEventListener('wheel', e => { if (!free) return; e.preventDefault(); if (entering()) return; zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   window.addEventListener('resize', resize);
-  window.cafe = { S, duck: 1, get ready() { return ready; }, get traffic() { return traffic; }, get cam() { return [+cur.yaw.toFixed(3), +look[0].toFixed(3)]; }, get state() { return { shown, free, view, speed: sp, hour: S.hour, step: tour ? tour.step : -1, rec: recGain ? 'webaudio' : recEl ? 'element' : false, recEl: recEl ? [recCur, +recEl[recCur].currentTime.toFixed(2), +recEl[recCur].volume.toFixed(2), recEl[recCur].paused] : null, recLevel: +recLevel.toFixed(3), audio: ac ? ac.state : 'none', freeT: +freeT.toFixed(1), seoul, seoulNow: +seoulHour().toFixed(3), rms: probe ? (() => { const a = new Float32Array(2048); probe.getFloatTimeDomainData(a); return +Math.sqrt(a.reduce((s, v) => s + v * v, 0) / 2048).toFixed(4); })() : 0, gains: recGain ? [+recGain.gain.value.toFixed(3), +rainGain.gain.value.toFixed(3)] : null, park: parkA ? +parkA.volume.toFixed(3) : null }; }, frameAt: (x, y) => frameAt(x, y),
+  window.cafe = { S, duck: 1, get ready() { return ready; }, get traffic() { return traffic; }, get cam() { return [+cur.yaw.toFixed(3), +look[0].toFixed(3), +cur.pos[2].toFixed(2), +zoom.toFixed(2)]; }, get state() { return { shown, free, view, speed: sp, hour: S.hour, step: tour ? tour.step : -1, rec: recGain ? 'webaudio' : recEl ? 'element' : false, recEl: recEl ? [recCur, +recEl[recCur].currentTime.toFixed(2), +recEl[recCur].volume.toFixed(2), recEl[recCur].paused] : null, recLevel: +recLevel.toFixed(3), audio: ac ? ac.state : 'none', freeT: +freeT.toFixed(1), seoul, seoulNow: +seoulHour().toFixed(3), rms: probe ? (() => { const a = new Float32Array(2048); probe.getFloatTimeDomainData(a); return +Math.sqrt(a.reduce((s, v) => s + v * v, 0) / 2048).toFixed(4); })() : 0, gains: recGain ? [+recGain.gain.value.toFixed(3), +rainGain.gain.value.toFixed(3)] : null, park: parkA ? +parkA.volume.toFixed(3) : null }; }, frameAt: (x, y) => frameAt(x, y),
     unlock: sound,                                                 // 손글씨를 쓰기 시작할 때 부른다. Safari 는 누르는 순간에만 소리를 켜 준다
     show() { shown = true; sound(); },                             // 첫 화면이 걷히기 시작할 때: 멈춘 장면을 그리기 시작하고 소리를 켠다
     begin() { tour = { at: performance.now(), step: 0 }; },         // 손글씨가 사라진 뒤: 비가 움직이기 시작한다
-    get walkers() { return WALK.map(w => { const d = (T - w.t0) * w.v; return { x: +((d - 30) * w.dir).toFixed(2), z: w.z, on: !!w.on && d >= 0 && d <= 60, umb: w.umb, v: +w.v.toFixed(2), d: w.d, c: w.c }; }); },
+    get wx() { return wx; }, get rainedT() { return rainedT; }, get T() { return T; },
+    get walkers() { return WALK.map(w => { const d = (T - w.t0) * w.v, a = walkAt(w.path, Math.min(Math.max(d, 0), w.path.L)); return { x: +a[0].toFixed(2), z: +a[1].toFixed(2), on: !!w.on && d >= 0 && d <= w.path.L, umb: w.umb, v: +w.v.toFixed(2), d: w.d, c: w.c }; }); },
     get outside() { return outside; }, setOutside, doorAt, shopAt,
     catAt, flicker, bolt, siren, get amb() { return cafeG ? [+cafeG.gain.value.toFixed(3), +parkG.gain.value.toFixed(3), !cafeA.paused, !parkA.paused] : null; }, get nextSiren() { return nextSiren; }, get loopGain() { return loopG ? +loopG.gain.value.toFixed(3) : null; }, get flash() { return [+flash.toFixed(3), +thunderIn.toFixed(2)]; }, get light() { return [+bulbV.toFixed(3), +roomV.toFixed(3), flick !== null]; },
     recSeek(t) { if (recEl) recEl[recCur].currentTime = t; },      // 시험용
@@ -2232,13 +2253,13 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
   function paint() {
     let name = ''; try { name = (player.getVideoData() || {}).title || ''; } catch (e) {}
     title.textContent = ad ? 'after the ad' : needTap ? 'tap to play' : name; bPlay.innerHTML = playing && !ad ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing && !ad ? 'Pause' : 'Play');
-    box.hidden = !player; if (window.cafe) window.cafe.duck = arrived && playing && !ad ? 0.45 : 1;       // 음악이 나오는 동안에는 가게 소리를 줄인다
+    box.hidden = !player; if (window.cafe) window.cafe.duck = arrived && playing && !ad ? 0.7 : 1;       // 음악이 나오는 동안에는 가게 소리를 줄인다
   }
   const loud = () => { let v = 0; clearInterval(fade); fading = true; player.unMute(); player.setVolume(0); fade = setInterval(() => { v = Math.min(VOL, v + 2); player.setVolume(v); if (v >= VOL) { clearInterval(fade); fading = false; } }, 120); setTimeout(check, 1500); };
   // 휴대폰(특히 iPhone Safari)은 사용자가 화면을 누르는 순간이 아니면 음소거를 풀거나 재생을 시작하지 못하게 한다. 광고가 끝나 자동으로 틀었는데
   // 음소거이거나 멈춰 있으면 'tap to play' 를 띄우고, 다음에 화면을 누르는 순간 그 안에서 다시 튼다
   function check() {
-    if (!player || ad || !arrived || held) return;
+    if (!player || ad || gap || !arrived || held) return;
     let m = false, st = -2; try { m = player.isMuted(); st = player.getPlayerState(); } catch (e) {}
     needTap = m || (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING); paint();
   }
@@ -2255,37 +2276,44 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
   const shuffle = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // 곡마다 따로 불러오면(loadVideoById) 곡이 바뀔 때마다 광고가 붙을 수 있어, 섞은 순서를 재생 목록 하나로 넘기고 다음 곡은 유튜브가 넘기게 한다. 한 바퀴 돌면 다시 섞는다
   const queue = () => { order = shuffle(ids.length); player.loadPlaylist(order.map(k => ids[k]), 0); };
-  function next() { if (!ids.length) return; let i = -1, n = 0; try { i = player.getPlaylistIndex(); n = (player.getPlaylist() || []).length; } catch (e) {} if (i >= 0 && i < n - 1) player.nextVideo(); else queue(); paint(); }
+  function next() { if (!ids.length) return; try { toGap(player.getCurrentTime() || 0); } catch (e) {} let i = -1, n = 0; try { i = player.getPlaylistIndex(); n = (player.getPlaylist() || []).length; } catch (e) {} if (i >= 0 && i < n - 1) player.nextVideo(); else queue(); paint(); }
   function onState(e) {
     const S = YT.PlayerState; if (!player) return;
     if (e.data === S.PLAYING) {
       playing = true; let pl = null, i = -1; try { pl = player.getPlaylist(); i = player.getPlaylistIndex(); } catch (err) {}
       if ((pl && pl.length > 0 && i >= 0) || ids.length) {
         if (!ids.length) { ids = pl.slice(); queue(); return; }   // 목록을 받으면 섞은 순서로 다시 건다 (아직 음소거)
-        if (ad) { ad = false; if (arrived) loud(); else player.pauseVideo(); }      // 카페에 닿기 전이면 첫 곡을 세워 두고 기다린다
+        if (ad) { ad = false; if (gap) {} else if (arrived) loud(); else player.pauseVideo(); }      // 카페에 닿기 전이면 첫 곡을 세워 두고 기다린다
       } else { ad = true; player.mute(); }
     } else if (e.data === S.PAUSED) { playing = false; setTimeout(check, 600); }
-    else if (e.data === S.ENDED) { playing = false; let i = -1, n = 0; try { i = player.getPlaylistIndex(); n = (player.getPlaylist() || []).length; } catch (err) {} if (i >= n - 1) queue(); }   // 목록 끝에서만 다시 섞는다. 그 전에는 유튜브가 다음 곡으로 넘긴다
+    else if (e.data === S.ENDED) { playing = false; if (arrived) toGap(1e9); let i = -1, n = 0; try { i = player.getPlaylistIndex(); n = (player.getPlaylist() || []).length; } catch (err) {} if (i >= n - 1) queue(); }   // 목록 끝에서만 다시 섞는다. 그 전에는 유튜브가 다음 곡으로 넘긴다
     // 곡이 아직 시작되지 않은 상태(-1)에서 건너뛰지 않는다: 광고가 도는 동안에도 이 상태라, 건너뛰면 다음 곡에 또 광고가 붙어 곡만 계속 넘어갔다. 재생할 수 없는 곡은 onError 에서 넘긴다
     else if (e.data === S.CUED) player.playVideo();
     paint();
   }
   // 곡 사이 광고: 유튜브는 광고 중이라고 알려 주지 않는다. 재생 중(PLAYING)인데 곡 시각이 1.5 초 넘게 그대로면 광고로 보고 소리를 끈다.
   // 곡 시각이 다시 흐르면 광고가 끝난 것으로 보고 소리를 서서히 되돌린다(광고 동안 곡 시각이 멈춰 있다는 가정은 유튜브 문서로 확인하지 못했다)
-  let lastT = -1, still = 0;
+  // 곡이 끝나 다음 곡으로 넘어가는 사이(gap)에도 광고가 붙을 수 있어, 곡이 1.2 초 남으면 미리 음소거한다. 다음 곡이 1 초 넘게 흐르는 것을 본 뒤에 소리를 서서히 되돌린다.
+  // gap 은 끝나던 곡의 video_id, gapAt 은 그때의 곡 시각. 같은 곡이 다시 걸리면(섞은 순서의 첫 곡) 시각이 처음으로 돌아간 것으로 판단한다
+  let lastT = -1, still = 0, gap = null, gapAt = 0;
+  const vidNow = () => { try { return (player.getVideoData() || {}).video_id || ''; } catch (e) { return ''; } };
+  function toGap(ct) { if (gap || !player) return; gap = vidNow() || '?'; gapAt = ct; clearInterval(fade); fading = false; player.mute(); }
   setInterval(() => {
     if (!player || !ids.length) return;
     let st = -2, ct = 0; try { st = player.getPlayerState(); ct = player.getCurrentTime() || 0; } catch (e) { return; }
     if (st === YT.PlayerState.PLAYING) {
       still = Math.abs(ct - lastT) < 0.05 ? still + 1 : 0;
+      let dur = 0; try { dur = player.getDuration() || 0; } catch (e) {}
+      if (!ad && arrived && dur > 0 && dur - ct < 1.2) toGap(ct);
       if (still >= 3 && !ad) { ad = true; clearInterval(fade); fading = false; player.mute(); paint(); }
-      else if (still === 0 && ad && lastT >= 0) { ad = false; if (arrived) loud(); else player.pauseVideo(); paint(); }
+      else if (still === 0 && ad && lastT >= 0) { ad = false; if (gap) {} else if (arrived) loud(); else player.pauseVideo(); paint(); }
+      if (gap && !ad && still === 0 && ct > 1 && (vidNow() !== gap || ct < gapAt - 3)) { gap = null; if (arrived) loud(); paint(); }
     }
     lastT = ct;
   }, 500);
   bPlay.onclick = () => { if (!player || ad) return; if (playing) { held = true; player.pauseVideo(); } else { held = false; needTap = false; player.unMute(); player.setVolume(VOL); player.playVideo(); } };   // 직접 멈춘 동안에는 tap to play 를 띄우지 않는다
   bNext.onclick = () => { if (player && !ad) next(); };
-  window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, forceTap() { needTap = true; held = false; paint(); }, prime, get state() { return { ready: !!player, ad, playing, arrived, needTap, held, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), idx: player && player.getPlaylistIndex ? player.getPlaylistIndex() : -1, title: title.textContent }; } };
+  window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, forceTap() { needTap = true; held = false; paint(); }, prime, get state() { return { ready: !!player, ad, gap, playing, arrived, needTap, held, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), idx: player && player.getPlaylistIndex ? player.getPlaylistIndex() : -1, title: title.textContent }; } };
   window.onYouTubeIframeAPIReady = () => { new YT.Player('yt', { height: '200', width: '200', playerVars: { autoplay: 0, rel: 0, playsinline: 1 },
     events: { onReady: e => { player = e.target; reload(); paint(); }, onStateChange: onState, onError: e => { window.__ytErr = (window.__ytErr || []).concat(e.data); if (ids.length) next(); else if (window.__ytErr.length < 4) { try { player.nextVideo(); } catch (err) {} } else { player = null; paint(); } } } }); };   // 목록을 받기 전에 첫 곡이 막히면 다음 곡으로 넘겨 본다. 네 번 연속 막히면 음악을 접는다
   const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
