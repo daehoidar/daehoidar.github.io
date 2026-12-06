@@ -36,7 +36,7 @@
 
   .brand { position:fixed; top:22px; left:24px; display:flex; gap:12px; align-items:baseline; pointer-events:none; text-shadow:0 1px 8px rgba(0,0,0,0.6); }
   .brand b { font:400 20px/1 Georgia, serif; letter-spacing:2px; color:#fdf6e3; text-shadow:2px 2px 0 #3e2723, 3px 3px 6px rgba(0,0,0,0.5); cursor:pointer; transition:color 0.3s; }   /* 예전 Cafe minu 로고(daehoidar.github.io .cafe-logo)와 같은 글꼴, 색, 그림자 */
-  .brand b:hover { color:#ffe0b2; } .brand b .k { margin-left:-0.1em; font-style:normal; }   /* Georgia 에서 n 과 u 사이가 혼자 벌어져 보여 당긴다 */
+  .brand b:hover { color:#ffe0b2; }
   .brand { flex-direction:column; align-items:flex-start; gap:9px; }
   .brand a { color:var(--text); text-decoration:none; opacity:0.75; -webkit-user-drag:none; cursor:pointer; } .brand a:hover { opacity:1; }   /* 오른쪽 위 메뉴와 같은 글씨 */
   .outside #c, .free.outside #c { cursor:default; } .outside #c.pick { cursor:pointer; }
@@ -117,7 +117,7 @@
 <canvas id="c"></canvas>
 <p class="fallback">이 브라우저에서는 WebGL2 를 쓸 수 없어 장면을 그리지 못했습니다.</p>
 
-<header class="brand ui"><b>Cafe Min<i class="k">u</i></b><a href="#outside" id="viewLink" draggable="false">Step outside</a><a href="#pause" id="pauseLink" draggable="false">Stop time</a></header>
+<header class="brand ui"><b>Cafe Rain</b><a href="#outside" id="viewLink" draggable="false">Step outside</a><a href="#pause" id="pauseLink" draggable="false">Stop time</a></header>
 <nav class="links ui">
   <a href="#guestbook" id="gbLink" draggable="false">Guestbook</a>
   <a href="https://github.com/daehoidar" target="_blank" rel="noopener noreferrer" draggable="false">GitHub</a>
@@ -169,8 +169,8 @@
   ];
   const KR = '"Apple SD Gothic Neo", "Noto Sans KR", sans-serif', MJ = 'AppleMyungjo, "Nanum Myeongjo", "Noto Serif KR", serif', EN = '"Helvetica Neue", Arial, sans-serif';
   const SIGNS = [    // 간판: 글, 판 색, 글자 색, 글꼴, 자간. 짝수 번은 칠한 판, 홀수 번은 속에 불이 든 상자. 0 번이 우리 가게다. null 인 자리는 가게 없는 일반 건물(1층은 현관)
-    ['CAFE MINU', '#2a231c', '#ecdcb9', '600 36px Didot, "Bodoni 72", Georgia, serif', '8px'],
-    ['돈카츠 온기', '#f1e6c8', '#a03020', '800 38px ' + KR, '8px'],
+    ['CAFE RAIN', '#2a231c', '#ecdcb9', '600 36px Didot, "Bodoni 72", Georgia, serif', '8px'],
+    ['돈카츠 온기', '#f1e6c8', '#6b3a1f', '800 38px ' + KR, '8px'],
     ['RECORDS', '#1d2b3a', '#e8e2d0', '700 34px ' + EN, '9px'],
     null,          // 알로하 포케 자리, 겹치는 음식점이라 뺐다
     ['밀밭 베이커리', '#6b3f2a', '#f2e3c2', '600 34px ' + MJ, '4px'],
@@ -209,10 +209,10 @@
     uniform vec2 uRes;
     uniform vec3 uCam, uRight, uUp, uFwd, uShift, uStreak, uSunD, uSunC;      // uSunD 는 해 쪽 방향, uSunC 는 햇빛의 색과 세기
     uniform vec4 uDrop;                               // 첫 장면(웅덩이)에서 눈앞 왼쪽에 멈춰 떠 있는 빗방울 하나: 중심, 보일 때 1
-    uniform float uBulb, uRoom;                       // 가게 전구: 눈에 보이는 밝기, 가게 안을 비추는 세기 (로고를 누르면 깜빡이며 꺼졌다 켜진다)
+    uniform float uBulb, uRoom;                       // 가게 전구: 눈에 보이는 밝기, 가게 안을 비추는 세기 (로고를 누르면 깜빡이며 꺼졌다 켜진다). 거리의 켜진 창, 다른 가게, 간판, 가로등도 uBulb 로 같이 깜빡인다
     uniform float uTan, uPix, uT, uRain, uFog, uDay, uFlash, uExpo, uHour, uLit, uClear, uWet, uDamp;     // uClear 갠 정도, uWet 유리에 남은 물, uDamp 바닥의 젖은 정도
     uniform vec4 uCarS[3], uCarC[3], uCarK[3];       // 차의 모양(반 길이, 객실 뒤끝, 객실 앞끝, 지붕 높이), 색과 몸통 높이, 유리 기울기와 택시 등
-    uniform vec4 uWalk[4], uWalkC[4], uWalkD[4];    // 행인: x, z, 방향(1 또는 -1), 걸음 위상 / 윗옷 + 8 바지 + 24 장화, 우산 색, 키 배율, 있음(0 없음, 1 맨몸, 2 우산) / 머리 모양, 머리 색, 피부 색, 긴 외투
+    uniform vec4 uWalk[4], uWalkC[4], uWalkD[4];    // 행인: x, z, 향하는 각(0 이면 +x, 앞 = (cos, sin)), 걸음 위상 / 윗옷 + 8 바지 + 24 장화, 우산 색, 키 배율, 있음(0 없음, 1 맨몸, 2 우산) / 머리 모양, 머리 색, 피부 색, 긴 외투
     uniform vec4 uCar[3];                            // x, z, 방향(길 방향이면 1 또는 -1, 옆길 방향이면 2 또는 -2), 있음
     uniform sampler2D uSign, uPlate;                 // uPlate 는 실사 배경 사진 (uReal 이 1 일 때만 쓴다)
     uniform float uReal;
@@ -281,7 +281,7 @@
     vec3 poleBase(int i) { return vec3(-15.0 + 6.0 * float(i), 0.0, (i & 1) == 0 ? 2.5 : 11.6); }          // 가로등 기둥 자리
     vec3 lampPos(int i) { return poleBase(i) + vec3(0.0, 4.5, (i & 1) == 0 ? 0.75 : -0.75); }               // 등: 기둥 꼭대기에서 길 쪽으로 뻗은 팔 끝
     // 가게는 대개 10시쯤 열고 17시쯤 닫는다. 가게마다 여는 시각은 9~11시, 닫는 시각은 15:30~18:30 에 흩어지고 가운데에 몰린다.
-    // 다섯에 하나꼴은 늦게까지(19~23시) 연다. 바뀔 때는 장면 시간 10분쯤에 걸쳐 서서히. 우리 가게(Cafe Minu)는 늘 열려 있다
+    // 다섯에 하나꼴은 늦게까지(19~23시) 연다. 바뀔 때는 장면 시간 10분쯤에 걸쳐 서서히. 우리 가게(Cafe Rain)는 늘 열려 있다
     float shopOff(float b, float seed, bool me) {
       if (me) return 0.0;                             // 우리 가게는 늘 열려 있다
       float o = 10.0 + (h21(vec2(b, seed + 21.0)) + h21(vec2(b, seed + 22.0)) - 1.0);
@@ -424,7 +424,8 @@
           vec2 w2 = w + ld.xy * (0.16 / ld.z);
           if (w2.x > 0.0 && w2.y > 0.0 && w2.x < sz.x && w2.y < sz.y) {
             vec3 lit = mix(vec3(1.0, 0.72, 0.42), vec3(0.5, 0.7, 1.0), step(0.8, h21(id + 7.0))) * (0.3 + 0.6 * h21(id + 2.0));
-            col = h21(id) > uLit ? room(vec3(w2 + org, 0.0), ld, vec3(cw, fh - 0.15, 3.2), lit) : skyBase(0.3) * 0.35;
+            vec3 dark = skyBase(0.3) * 0.35;                                       // 불 꺼진 창: 하늘이 비친 유리
+            col = h21(id) > uLit ? mix(dark, room(vec3(w2 + org, 0.0), ld, vec3(cw, fh - 0.15, 3.2), lit), uBulb) : dark;   // 로고를 눌러 꺼지면 원래 꺼져 있던 창과 같아진다
             col *= 0.35 + 0.65 * step(0.025, abs(w2.x - sz.x * 0.5));
             if (h21(id + 5.0) > 0.7) col *= 0.45 + 0.55 * step(w2.y, sz.y * (0.3 + 0.6 * h21(id + 8.0)));     // 반쯤 내린 블라인드
           } else col = wall * (w2.y > sz.y ? 0.3 : w2.y < 0.0 ? 1.3 : 0.6);      // 창 위, 창턱, 옆면
@@ -434,12 +435,12 @@
         if (w.x > 0.0 && w.y > 0.0 && w.x < sz.x && w.y < sz.y) {
           if (w2.x > 0.0 && w2.y > 0.0 && w2.x < sz.x && w2.y < sz.y) {
             vec3 tint = 0.5 + 0.5 * cos(6.2832 * (h21(vec2(b, seed)) * 3.0 + vec3(0.0, 0.33, 0.67)));   // 가게마다 조명 색이 조금씩 다르다. 채도는 낮게(18%만 섞음), 대신 켜진 불은 밝게
-            col = mix(shopRoom(vec3(w2.x + 0.3, w2.y + 0.35, 0.0), ld, vec3(wd - 0.6, gf - 0.6, 5.0), mix(vec3(1.0, 0.86, 0.7), tint, 0.18) * 0.72, vec2(b, seed), food) * (0.35 + 0.65 * step(0.03, abs(fract(w2.x / 1.7) - 0.5))),
+            col = mix(mix(skyBase(0.3) * 0.35, shopRoom(vec3(w2.x + 0.3, w2.y + 0.35, 0.0), ld, vec3(wd - 0.6, gf - 0.6, 5.0), mix(vec3(1.0, 0.86, 0.7), tint, 0.18) * 0.72, vec2(b, seed), food), uBulb) * (0.35 + 0.65 * step(0.03, abs(fract(w2.x / 1.7) - 0.5))),
               vec3(0.02) * (0.6 + 0.4 * step(0.3, fract(w2.y * 9.0))), shopOff(b, seed, seed > 4.0 && b == 0.0));         // 닫은 가게의 셔터
           } else col = wall * (w2.y > sz.y ? 0.3 : 0.6);
         }
       } else if (abs(fu - wd * 0.5) < 0.55 && v < 2.6) {                         // 가게가 아닌 건물의 현관과 그 위 채광창
-        col = v < 2.2 ? wall * 0.45 * (0.5 + 0.5 * step(0.03, abs(fu - wd * 0.5))) : h21(vec2(b, seed + 9.0)) < 0.5 ? vec3(0.55, 0.56, 0.58) * 0.17 : vec3(0.88, 0.8, 0.7) * 0.3;   // 채광창: 불 켜진 곳(누런빛을 줄인 흰빛)과 꺼져 회색인 곳
+        col = v < 2.2 ? wall * 0.45 * (0.5 + 0.5 * step(0.03, abs(fu - wd * 0.5))) : h21(vec2(b, seed + 9.0)) < 0.5 ? vec3(0.55, 0.56, 0.58) * 0.17 : mix(vec3(0.55, 0.56, 0.58) * 0.17, vec3(0.88, 0.8, 0.7) * 0.3, uBulb);   // 채광창: 불 켜진 곳(누런빛을 줄인 흰빛)과 꺼져 회색인 곳
       }
       return col;
     }
@@ -448,12 +449,12 @@
       vec3 col = vec3(0.05, 0.04, 0.036) * li;
       if (abs(u) < 2.68 && v > 0.94 && v < 2.83) col = vec3(0.012);
       if (abs(u) < 2.6 && v > 1.02 && v < 2.75 && abs(abs(u) - 0.87) > 0.03) {
-        col = vec3(1.0, 0.58, 0.26) * (0.1 + 0.3 * (v - 1.0) / 1.75);
-        for (int i = -1; i <= 1; i++) { vec2 d = vec2(u - 1.6 * float(i) - 0.2, v - 2.2); col += vec3(1.0, 0.8, 0.55) * 1.6 * exp(-dot(d, d) * 90.0); }
+        col = vec3(1.0, 0.58, 0.26) * (0.1 + 0.3 * (v - 1.0) / 1.75) * uRoom;
+        for (int i = -1; i <= 1; i++) { vec2 d = vec2(u - 1.6 * float(i) - 0.2, v - 2.2); col += vec3(1.0, 0.8, 0.55) * 1.6 * exp(-dot(d, d) * 90.0) * uBulb; }
       }
       if (abs(u - 3.35) < 0.45 && v < 2.25) {         // 출입문: 나무 틀에 유리, 안쪽에 손잡이
         col = vec3(0.09, 0.05, 0.03) * li;
-        if (abs(u - 3.35) < 0.36 && v > 0.14 && v < 2.15) col = abs(u - 3.06) < 0.02 && abs(v - 1.1) < 0.2 ? vec3(0.5, 0.38, 0.15) * li : vec3(1.0, 0.58, 0.26) * (0.1 + 0.12 * v);
+        if (abs(u - 3.35) < 0.36 && v > 0.14 && v < 2.15) col = abs(u - 3.06) < 0.02 && abs(v - 1.1) < 0.2 ? vec3(0.5, 0.38, 0.15) * li : vec3(1.0, 0.58, 0.26) * (0.1 + 0.12 * v) * uRoom;
       }
       if (abs(abs(u) - 1.6) < 0.7 && v > 4.5 && v < 6.3) col = u > 0.0 ? vec3(0.8, 0.55, 0.3) * 0.5 : skyBase(0.3) * 0.3;
       return col;
@@ -493,7 +494,7 @@
             col = vec3(0.025) * li;                                              // 간판의 틀
             if (n.z < -0.5 && tq.x > 0.008 && tq.x < 0.992 && tq.y > 0.06 && tq.y < 0.94) {
               // 짝수 번은 칠한 판에 위에서 등을 비춘 것, 홀수 번은 속에 불이 든 상자
-              vec3 tex = signTex(sg, tq.x, tq.y, lodOf(h)); float on = mix(4.5, 1.0, lampOn());      // 간판은 영업 시간과 상관없이 늘 켜 둔다. 낮에는 둘레가 밝아 묻히므로 더 세게 켠다. 가게 안 불만 영업 시간을 따른다
+              vec3 tex = signTex(sg, tq.x, tq.y, lodOf(h)); float on = mix(4.5, 1.0, lampOn()) * uBulb;      // 간판은 영업 시간과 상관없이 늘 켜 둔다. 낮에는 둘레가 밝아 묻히므로 더 세게 켠다. 가게 안 불만 영업 시간을 따른다
               col = tex * tex * (0.4 * li + on * (mod(sg, 2.0) > 0.5 ? vec3(0.6) : vec3(1.0, 0.78, 0.5) * 1.4 * (0.25 + 0.75 * tq.y) * (0.8 + 0.2 * cos(tq.x * 18.85))));
             }
           } else {
@@ -545,7 +546,7 @@
     // 가로수 여덟 그루: x, z, 크기
     const vec3 TR[8] = vec3[8](vec3(-21.0, 2.37, 1.0), vec3(-8.6, 2.37, 1.12), vec3(6.3, 2.37, 0.95), vec3(20.5, 2.37, 1.08),   // 가게 쪽 넷은 흙(한 변 1.1 m)이 흰 선 안쪽 끝(z 2.92)에 닿게
                                vec3(-14.5, 11.9, 1.05), vec3(-2.6, 11.9, 0.9), vec3(9.2, 11.9, 1.15), vec3(22.0, 11.9, 0.98));
-    vec3 shopGlow(vec3 p) { return vec3(1.0, 0.6, 0.3) * 0.6 * exp(-p.x * p.x / 9.0) / (1.0 + (p.z - ZA) * (p.z - ZA) * 0.6); }     // 가게 창에서 새어 나온 빛
+    vec3 shopGlow(vec3 p) { return vec3(1.0, 0.6, 0.3) * 0.6 * uRoom * exp(-p.x * p.x / 9.0) / (1.0 + (p.z - ZA) * (p.z - ZA) * 0.6); }     // 가게 창에서 새어 나온 빛
     vec3 ground(vec3 p, vec3 rd, float t) {
       vec2 q = p.xz; vec3 alb, carL = vec3(0.0); float road = max(step(3.0, q.y) * step(q.y, 11.0), step(33.0, abs(q.x))), fade = 1.0 / (1.0 + t * 0.1), under = 1.0;
       if (road > 0.5) {
@@ -592,39 +593,68 @@
     }
     // 가끔 지나가는 차. 지나갈 때마다 차종(세단, 해치백, SUV, 승합차)과 색, 속도가 다르다
     // 행인: 인도를 걷는 사람. 다리 둘이 번갈아 나가고, 비가 오면 한 손으로 우산을 든다. q 는 사람 좌표 (x 앞, y 위, z 옆), 발바닥 가운데가 원점
+    // 두 끝의 굵기가 다른 캡슐(a 쪽 반지름 r1, b 쪽 r2)
+    float rcone(vec3 p, vec3 a, vec3 b, float r1, float r2) {
+      vec3 ba = b - a, pa = p - a; float l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1.0 / l2, y = dot(pa, ba), z = y - l2;
+      vec3 xv = pa * l2 - ba * y; float x2 = dot(xv, xv), y2 = y * y * l2, z2 = z * z * l2, k = sign(rr) * rr * rr * x2;
+      if (sign(z) * a2 * z2 > k) return sqrt(x2 + z2) * il2 - r2;
+      if (sign(y) * a2 * y2 < k) return sqrt(x2 + y2) * il2 - r1;
+      return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+    }
     float capsule(vec3 p, vec3 a, vec3 b, float r) { vec3 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r; }
-    // part 0 윗옷, 1 바지, 2 피부(얼굴, 목, 손), 3 우산 천, 4 우산대, 5 머리카락, 6 신발. sty: 머리 모양(0 짧은 머리, 1 긴 머리, 2 묶은 머리, 3 단발), 긴 외투, 장화
+    // part 0 윗옷, 1 바지, 2 피부(얼굴, 목, 손), 3 우산 천, 4 우산대, 5 머리카락, 6 신발. sty: 머리 모양(0 짧은 머리, 1 긴 머리, 2 묶은 머리, 3 단발, 4 을 더하면 여성 체형, 소수부는 가슴, 허리, 골반 치수를 뽑는 씨앗), 긴 외투(2 를 더하면 나이 든 사람, 소수부는 윗옷 길이), 장화(소수부는 몸통 굵기)
     float walkD(vec3 q, float ph, bool umb, vec3 sty, out int part) {
       float sw = sin(ph), cw = cos(ph), l1 = 0.05 * max(cw, 0.0), l2 = 0.05 * max(-cw, 0.0);
+      // 체형은 실루엣만 조금 다르게: 여성은 어깨가 좁고 허리가 들어가며 골반이 조금 넓고 다리가 조금 가늘다. 남성은 어깨가 넓고 몸통이 곧다
+      // 몸통 굵기 wf: 0.86~0.99 배(예전 굵기가 1). 가운데(약 0.92)에 몰리게 뽑는다. 몸통, 골반은 그대로, 어깨와 다리는 절반만 따른다
+      float wf = 0.86 + 0.13 * fract(sty.z), hst = mod(floor(sty.x), 4.0), fem = step(3.5, floor(sty.x)), sh = mix(0.18, 0.163, fem) * mix(1.0, wf, 0.5);
+      // 가슴, 허리, 골반 치수: 남녀마다 기본값이 있고 사람마다 그 둘레로 흩어진다. 남성은 골격이 비슷해 흩어짐을 절반쯤으로 둔다(반지름, m)
+      //   여성: 허리 0.018 들어감, 골반 0.004 넓음(전보다 덜 나옴), 흩어짐 가슴 ±0.010, 허리 ±0.008, 골반 ±0.008 / 남성: 허리 0.008 들어감, 흩어짐 ±0.006, ±0.004, ±0.004
+      float sd = fract(sty.x), rc = fract(sd * 7.13 + 0.11) * 2.0 - 1.0, rw = fract(sd * 13.7 + 0.37) * 2.0 - 1.0, rh = fract(sd * 29.3 + 0.73) * 2.0 - 1.0;
+      float dc = mix(0.006, 0.010, fem) * rc, dw = mix(0.008, 0.018, fem) + mix(0.004, 0.008, fem) * rw, dh = 0.004 * fem + mix(0.004, 0.008, fem) * rh;
+      // 나이 든 사람: 걸음 폭이 3/4 로 좁고 발을 덜 들며, 등이 살짝 굽어 어깨와 머리가 앞으로 나온다(걷는 빠르기는 CPU 쪽에서 느리게)
+      float lcoat = mod(floor(sty.y), 2.0), old = step(2.0, sty.y), hv = fract(sty.y), stp = mix(0.22, 0.165, old);
+      l1 *= 1.0 - 0.4 * old; l2 *= 1.0 - 0.4 * old;
       // 윗몸의 움직임: 두 다리가 모일 때 가장 높고 벌어질 때 낮아지며(걸음마다 두 번), 어깨는 골반과 반대로 살짝 돌고, 디딘 발 쪽으로 조금 흔들리며, 앞으로 조금 기운다
-      float bob = 0.024 * (1.0 - abs(sw)) - 0.012;
+      // dl: 다리를 3 cm 짧게 하려고 골반부터 위(몸통, 팔, 머리, 우산)를 통째로 그만큼 내린다(다리 길이 약 0.78 m 의 4%)
+      float bob = 0.024 * (1.0 - abs(sw)) - 0.012 - 0.03;
       vec3 u = q - vec3(0.0, bob, 0.0); float k = clamp((u.y - 0.9) / 0.5, 0.0, 1.0);
-      u.xz = rot(u.xz, -0.16 * sw * k); u.x -= 0.035 * k; u.z -= 0.014 * cw;
-      vec3 f1 = vec3(0.22 * sw, 0.1 + l1, 0.085), f2 = vec3(-0.22 * sw, 0.1 + l2, -0.085);
-      float legs = min(capsule(q, vec3(0.0, 0.88 + bob, 0.085), f1, 0.056), capsule(q, vec3(0.0, 0.88 + bob, -0.085), f2, 0.056));
+      u.xz = rot(u.xz, -0.16 * sw * k); u.x -= (0.035 + 0.05 * old) * k; u.z -= 0.014 * cw;
+      vec3 f1 = vec3(stp * sw, 0.1 + l1, 0.085), f2 = vec3(-stp * sw, 0.1 + l2, -0.085);
+      float lr = mix(0.058, 0.053, fem) * mix(1.0, wf, 0.5);
+      // 다리: 허벅지는 골반 쪽이 가장 굵고(1.3 배) 무릎으로 갈수록 가늘어지며(0.95 배), 종아리(무릎에서 발목)는 가늘다(0.85 배). 무릎은 가운데에서 조금 앞으로 나와 있다
+      vec3 p1 = vec3(0.0, 0.88 + bob, (0.085 + 0.5 * dh) * wf), p2 = vec3(0.0, 0.88 + bob, -(0.085 + 0.5 * dh) * wf), n1 = mix(p1, f1, 0.5) + vec3(0.02, 0.0, 0.0), n2 = mix(p2, f2, 0.5) + vec3(0.02, 0.0, 0.0);
+      float legs = min(smin(rcone(q, p1, n1, lr * 1.3, lr * 0.95), capsule(q, n1, f1, lr * 0.85), 0.03), smin(rcone(q, p2, n2, lr * 1.3, lr * 0.95), capsule(q, n2, f2, lr * 0.85), 0.03));
+      // 골반(바지): 윗옷 끝의 둘레에서 옷 두께(0.8 cm)만 뺀 너비로 이어져, 윗옷 아래로 엉덩이 선이 끊기지 않고 허벅지로 내려간다.
+      // 골반 너비 치수(dh)와 몸통 굵기(wf)를 윗옷과 똑같이 따르고, 엉덩이 쪽(뒤, -x)으로 조금 나와 있다(여성은 조금 더)
+      legs = smin(legs, ell(q - vec3(-0.008 - 0.006 * fem, 0.95 + bob, 0.0), vec3((0.108 + 0.3 * dh) * wf, 0.11, (0.15 + dh) * wf)), 0.05);
       float shoe = min(ell(q - f1 - vec3(0.045, -0.055, 0.0), vec3(0.11, 0.045, 0.05)), ell(q - f2 - vec3(0.045, -0.055, 0.0), vec3(0.11, 0.045, 0.05)));
-      if (sty.z > 0.5) {                                                                                   // 장화: 정강이 중간까지 덮는 통
+      if (floor(sty.z) > 0.5) {                                                                            // 장화: 정강이 중간까지 덮는 통
         vec3 k1 = mix(f1, vec3(0.0, 0.88, 0.085), 0.36), k2 = mix(f2, vec3(0.0, 0.88, -0.085), 0.36);
         shoe = smin(shoe, min(capsule(q, f1 - vec3(0.0, 0.03, 0.0), k1, 0.066), capsule(q, f2 - vec3(0.0, 0.03, 0.0), k2, 0.066)), 0.02);
       }
-      float bot = sty.y > 0.5 ? 0.6 : 0.9, yt = clamp((u.y - bot) / (1.4 - bot), 0.0, 1.0);
-      float coat = max(length(u.xz * vec2(1.25, 1.0)) / 1.25 - mix(sty.y > 0.5 ? 0.195 : 0.165, 0.145, yt), max(bot - u.y, u.y - 1.38));      // 윗옷: 아래로 조금 퍼진다
-      coat = smin(coat, ell(u - vec3(0.0, 1.36, 0.0), vec3(0.11, 0.075, 0.2)), 0.04);
+      float bot = (lcoat > 0.5 ? mix(0.6, 0.75, hv) : mix(0.93, 1.03, hv)) - 0.02 * (1.0 - fem), yt = clamp((u.y - bot) / (1.4 - bot), 0.0, 1.0);
+      // 윗옷 끝 높이 bot: 짧은 옷 0.93~1.03, 긴 외투 0.6~0.75. 남성은 둘 다 2 cm 더 내려온다(여성보다 살짝 길게)
+      float cr = (mix((lcoat > 0.5 ? 0.19 : 0.158) + dh, mix(0.152, 0.142, fem) + dc, yt) - dw * exp(-pow((u.y - 1.1) / 0.09, 2.0))) * wf;
+      float coat = max(length(u.xz * vec2(1.4, 1.0)) / 1.4 - cr, max(bot - u.y, u.y - 1.38));      // 윗옷: 원통처럼 보이지 않게 앞뒤로 납작하고(두께 = 너비/1.4), 허리가 들어가며, 아래로 조금만 퍼진다
+      coat = smin(coat, ell(u - vec3(0.0, 1.36, 0.0), vec3(0.11, 0.075, sh + 0.02)), 0.04);
       // 팔: 어깨에서 팔꿈치, 팔꿈치에서 손까지 두 마디. 손은 같은 쪽 다리와 반대로 흔들리고, 앞뒤로 나갈 때 조금 올라간다. 우산을 든 손은 가슴 앞에 둔다
-      vec3 sA = vec3(0.0, 1.34, 0.18), sB = vec3(0.0, 1.34, -0.18);
-      vec3 hA = umb ? vec3(0.2, 1.3, 0.06) : vec3(-0.17 * sw, 0.92 + 0.05 * sw * sw, 0.21), hB = vec3(0.17 * sw, 0.92 + 0.05 * sw * sw, -0.21);   // 두 손의 자리
+      vec3 sA = vec3(0.0, 1.34, sh), sB = vec3(0.0, 1.34, -sh);
+      vec3 hA = umb ? vec3(0.2, 1.3, 0.06) : vec3(-0.17 * sw, 0.92 + 0.05 * sw * sw, sh + 0.03), hB = vec3(0.17 * sw, 0.92 + 0.05 * sw * sw, -sh - 0.03);   // 두 손의 자리
       vec3 eA = umb ? vec3(0.06, 1.08, 0.2) : mix(sA, hA, 0.5) - vec3(0.025, 0.0, 0.0), eB = mix(sB, hB, 0.5) - vec3(0.025, 0.0, 0.0);
-      float arm = min(min(capsule(u, sA, eA, 0.056), capsule(u, eA, hA, 0.05)), min(capsule(u, sB, eB, 0.056), capsule(u, eB, hB, 0.05)));
+      // 소매는 손목에서 끝난다: 아래팔을 손 자리의 3/4 까지만 그려 손(피부)이 소매 밖으로 나오게 한다(전에는 소매가 손을 덮어 손이 안 보였다)
+      float arm = min(min(capsule(u, sA, eA, 0.056), capsule(u, eA, mix(eA, hA, 0.75), 0.05)), min(capsule(u, sB, eB, 0.056), capsule(u, eB, mix(eB, hB, 0.75), 0.05)));
       // 머리는 어깨만큼 돌지 않는다: 사람은 걸을 때 고개를 앞으로 둔 채 어깨만 돌리므로, 목과 머리는 어깨 회전의 1/4 만 따르고 옆 흔들림도 반만 따른다
-      vec3 uh = q - vec3(0.0, bob, 0.0); uh.xz = rot(uh.xz, -0.04 * sw); uh.x -= 0.035; uh.z -= 0.007 * cw;
+      vec3 uh = q - vec3(0.0, bob, 0.0); uh.xz = rot(uh.xz, -0.04 * sw); uh.x -= 0.035 + 0.055 * old; uh.y += 0.02 * old; uh.z -= 0.007 * cw;
       float skin = min(capsule(uh, vec3(0.02, 1.4, 0.0), vec3(0.02, 1.52, 0.0), 0.048), length(uh - vec3(0.03, 1.62, 0.0)) - 0.1);       // 목과 얼굴
       skin = min(skin, min(length(u - hA) - 0.046, length(u - hB) - 0.046));                                                        // 손
       vec3 hq = uh - vec3(0.03, 1.62, 0.0);
       // 머리카락은 정수리와 뒤통수를 덮고 얼굴(+x 쪽)은 비운다: 경계는 이마에서 귀 뒤를 지나 목덜미로 내려가는 비스듬한 면
       float hair = max(length(hq - vec3(-0.014, 0.01, 0.0)) - 0.11, -(hq.y - 0.9 * hq.x + 0.035 + 3.0 * hq.z * hq.z) * 0.74);
-      if (sty.x > 0.5 && sty.x < 1.5) hair = smin(hair, ell(hq - vec3(-0.06, -0.12, 0.0), vec3(0.07, 0.15, 0.11)), 0.03);             // 어깨까지 내려오는 머리
-      if (sty.x > 1.5 && sty.x < 2.5) hair = min(hair, ell(hq - vec3(-0.115, -0.01, 0.0), vec3(0.045, 0.07, 0.04)));               // 뒤로 묶은 머리
-      if (sty.x > 2.5) hair = smin(hair, ell(hq - vec3(-0.035, -0.045, 0.0), vec3(0.1, 0.085, 0.118)) + max(0.0, hq.x - 0.02) , 0.02);   // 턱선까지 오는 단발
+      if (hst < 0.5 && fem > 0.5) hair = smin(hair, ell(hq - vec3(-0.07, -0.06, 0.0), vec3(0.06, 0.075, 0.1)), 0.03);                // 여성 짧은 머리: 뒷머리가 목덜미 쪽으로 조금 더 내려온다
+      if (hst > 0.5 && hst < 1.5) hair = smin(hair, ell(hq - vec3(-0.06, -0.12, 0.0), vec3(0.07, 0.15, 0.11)), 0.03);             // 어깨까지 내려오는 머리
+      if (hst > 1.5 && hst < 2.5) hair = min(hair, ell(hq - vec3(-0.115, -0.01, 0.0), vec3(0.045, 0.07, 0.04)));               // 뒤로 묶은 머리
+      if (hst > 2.5) hair = smin(hair, ell(hq - vec3(-0.035, -0.045, 0.0), vec3(0.1, 0.085, 0.118)) + max(0.0, hq.x - 0.02) , 0.02);   // 턱선까지 오는 단발
       float d = smin(coat, arm, 0.02); part = 0;
       if (legs < d) { d = legs; part = 1; }
       if (shoe < d) { d = shoe; part = 6; }
@@ -644,20 +674,23 @@
         vec4 w = uWalk[i], c = uWalkC[i], e4 = uWalkD[i]; if (c.w < 0.5) continue; bool umb = c.w > 1.5;
         float hs = c.z, h = slab(ro, inv, vec3(w.x - 0.72, 0.0, w.y - 0.72), vec3(w.x + 0.72, 2.14 * hs, w.y + 0.72), nn);
         if (h < 0.0 || h > t) continue;
-        float s = h; int part; vec3 sty = vec3(e4.x, e4.w, floor(c.x / 24.0));
+        float s = h, wc = cos(w.z), wsn = sin(w.z); int part; vec3 sty = vec3(e4.x, e4.w, floor(c.x / 24.0) + fract(c.x));
         for (int k = 0; k < 48; k++) {
-          vec3 p = ro + rd * s - vec3(w.x, 0.0, w.y), q = vec3(p.x * w.z, p.y, p.z * w.z) / hs; float d = walkD(q, w.w, umb, sty, part) * hs;
+          vec3 p = ro + rd * s - vec3(w.x, 0.0, w.y), q = vec3(p.x * wc + p.z * wsn, p.y, p.z * wc - p.x * wsn) / hs; float d = walkD(q, w.w, umb, sty, part) * hs;
           if (d < 2e-3) {
             const vec2 e = vec2(2e-3, 0.0); int pp;
             vec3 nl = normalize(vec3(walkD(q + e.xyy, w.w, umb, sty, pp) - walkD(q - e.xyy, w.w, umb, sty, pp), walkD(q + e.yxy, w.w, umb, sty, pp) - walkD(q - e.yxy, w.w, umb, sty, pp), walkD(q + e.yyx, w.w, umb, sty, pp) - walkD(q - e.yyx, w.w, umb, sty, pp)));
-            vec3 n = vec3(nl.x * w.z, nl.y, nl.z * w.z), pw = ro + rd * s;
+            vec3 n = vec3(nl.x * wc - nl.z * wsn, nl.y, nl.x * wsn + nl.z * wc), pw = ro + rd * s;
             vec3 TOP[8] = vec3[8](vec3(0.05, 0.055, 0.065), vec3(0.34, 0.27, 0.17), vec3(0.07, 0.09, 0.16), vec3(0.24, 0.07, 0.06), vec3(0.17, 0.19, 0.17), vec3(0.45, 0.44, 0.42), vec3(0.12, 0.2, 0.14), vec3(0.4, 0.3, 0.33));
             vec3 UMB[6] = vec3[6](vec3(0.03, 0.03, 0.035), vec3(0.03, 0.03, 0.035), vec3(0.05, 0.07, 0.16), vec3(0.62, 0.64, 0.66), vec3(0.16, 0.16, 0.17), vec3(0.3, 0.05, 0.07));   // 검정 둘, 남색, 투명 비닐, 짙은 회색, 자주
-            vec3 HAIR[4] = vec3[4](vec3(0.02, 0.018, 0.016), vec3(0.06, 0.035, 0.02), vec3(0.16, 0.09, 0.04), vec3(0.3, 0.29, 0.28));
+            // 머리 색: 0 검정, 1 진갈색, 2 갈색, 3 회색(노인), 4 밝은 갈색, 5 금발(염색), 6 붉은 갈색(염색), 7 은발(염색, 회색보다 밝고 살짝 푸름), 8 흰빛 은발(노인)
+            vec3 HAIR[9] = vec3[9](vec3(0.02, 0.018, 0.016), vec3(0.075, 0.045, 0.025), vec3(0.16, 0.09, 0.04), vec3(0.3, 0.29, 0.28), vec3(0.24, 0.17, 0.11),
+                                   vec3(0.42, 0.32, 0.17), vec3(0.2, 0.075, 0.045), vec3(0.5, 0.52, 0.56), vec3(0.55, 0.54, 0.52));
+            // 피부: 세 가지 바탕색에 사람마다 밝기 ±8%(가운데에 몰림). 여성은 평균 4% 밝게, 노인은 약 12~18% 어둡고 살짝 누르스름하게
             vec3 SKIN[3] = vec3[3](vec3(0.62, 0.46, 0.36), vec3(0.52, 0.37, 0.27), vec3(0.36, 0.24, 0.17));
             vec3 PANTS[3] = vec3[3](vec3(0.04, 0.04, 0.045), vec3(0.08, 0.1, 0.16), vec3(0.28, 0.25, 0.2));
             vec3 BOOT[2] = vec3[2](vec3(0.035, 0.035, 0.03), vec3(0.6, 0.45, 0.05));                            // 장화: 검정, 노랑
-            int ci = int(c.x), boot = ci / 24; vec3 alb = part == 0 ? TOP[ci % 8] : part == 1 ? PANTS[(ci / 8) % 3] : part == 2 ? SKIN[int(e4.z)] : part == 3 ? UMB[int(c.y)] * (0.85 + 0.15 * step(0.5, fract(atan(q.z - 0.02, q.x - 0.08) * 1.27))) : part == 5 ? HAIR[int(e4.y)] : part == 6 ? (boot > 0 ? BOOT[boot - 1] : vec3(0.03)) : vec3(0.05);
+            int ci = int(c.x), boot = ci / 24; vec3 alb = part == 0 ? TOP[ci % 8] : part == 1 ? PANTS[(ci / 8) % 3] : part == 2 ? SKIN[int(e4.z)] * (0.92 + 0.16 * fract(e4.z)) * (1.0 + 0.04 * step(3.5, floor(e4.x))) * mix(vec3(1.0), vec3(0.88, 0.85, 0.82), step(2.0, e4.w)) : part == 3 ? UMB[int(c.y)] * (0.85 + 0.15 * step(0.5, fract(atan(q.z - 0.02, q.x - 0.08) * 1.27))) : part == 5 ? HAIR[int(e4.y)] * (0.9 + 0.2 * fract(e4.y)) : part == 6 ? (boot > 0 ? BOOT[boot - 1] : vec3(0.03)) : vec3(0.05);
             float back = part == 3 && nl.y < 0.0 ? 0.5 : 1.0; float gl = part == 6 && boot > 0 ? 1.0 : 0.0;                                                    // 우산 안쪽은 어둡다
             col = alb * back * (gAmb * 1.5 + lamps(pw, n) + shopGlow(pw) * max(-n.z, 0.0) + sunL(n) * sunVis(pw)) + gl * 0.06 * pow(max(n.y * 0.5 + 0.5, 0.0), 6.0) * (gAmb + 0.4);   // 장화 고무는 살짝 반짝인다
             t = s; hit = true; break;
@@ -761,7 +794,7 @@
         h = slab(ro, rinv, vec3(B.x - 0.04, 4.66, min(B.z, L.z + 0.1 * sz)), vec3(B.x + 0.04, 4.74, max(B.z, L.z + 0.1 * sz)), pn); if (h > 0.0 && h < best) { best = h; part = 0; }
         h = slab(ro, rinv, vec3(L.x - 0.19, L.y + 0.02, L.z - 0.32), vec3(L.x + 0.19, L.y + 0.17, L.z + 0.32), pn); if (h > 0.0 && h < best) { best = h; part = 1; }
         if (part >= 0) { t = best; gRefl = 0.0; gWin = 0.0;
-          col = part == 1 && pn.y < -0.5 ? HEADC * (0.25 + 2.2 * streetOn()) : vec3(0.02, 0.021, 0.024) + gAmb * 0.05; }
+          col = part == 1 && pn.y < -0.5 ? HEADC * (0.15 + 2.3 * streetOn()) : vec3(0.02, 0.021, 0.024) + gAmb * 0.05; }
       }
       float dens = 0.003 + 0.06 * uFog * uFog;
       if (t < 9e3) col = mix(fogc, col, exp(-t * dens));
@@ -1197,7 +1230,7 @@
   sx.fillStyle = '#000'; sx.fillRect(0, 0, 1024, 1024);
   sx.textAlign = 'center'; sx.textBaseline = 'middle';
   // 몇몇 간판은 글 왼쪽에 작은 그림을 붙인다(직접 그린 단순한 도형): 포케 그릇, 음반, 필름, 빵, 책, 꽃, 커피잔
-  const ICON = { 'DAILY POKE': 'bowl', 'RECORDS': 'disc', '필름 현상소': 'film', '밀밭 베이커리': 'bread', '모퉁이 책방': 'book', '꽃집 봄날': 'flower', '느린 커피': 'cup' };
+  const ICON = { 'CAFE RAIN': 'umbrella', 'DAILY POKE': 'bowl', 'RECORDS': 'disc', '필름 현상소': 'film', '밀밭 베이커리': 'bread', '모퉁이 책방': 'book', '꽃집 봄날': 'flower', '느린 커피': 'cup' };
   function drawIcon(kind, cx, cy, fg, bg) {      // 지름 약 40 의 그림. 글자 색으로 칠하되 부분마다 채도만 조금씩 다르게 하고, 빈 곳은 판 색으로 판다. 얼굴은 넣지 않는다
     const g = sx; g.save(); g.fillStyle = fg; g.strokeStyle = fg; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round';
     const dot = (x, y, r, c) => { g.fillStyle = c || fg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = fg; };
@@ -1225,6 +1258,13 @@
       g.strokeStyle = sat(0.6); g.beginPath(); g.moveTo(cx, cy + 6); g.lineTo(cx, cy + 17); g.stroke();
       for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; dot(cx + 9 * Math.cos(a), cy - 3 + 9 * Math.sin(a), 6.5, sat([1, 0.75, 1.3, 0.85, 1.15][k])); }
       dot(cx, cy - 3, 4, bg);
+    } else if (kind === 'umbrella') {              // 우리 가게: 탭 아이콘과 같은 우산(지붕 아래 물결, 손잡이 고리, 꼭지). 글자보다 커 보여 0.8 배로 줄인다
+      g.translate(cx, cy); g.scale(0.8, 0.8); g.translate(-cx, -cy);
+      g.beginPath(); g.ellipse(cx, cy - 1, 19, 17, 0, Math.PI, 0);
+      for (let k = 0; k < 3; k++) { const a = cx + 19 - k * 12.67; g.quadraticCurveTo(a - 6.33, cy - 6, a - 12.67, cy - 1); }
+      g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx, cy - 1); g.lineTo(cx, cy + 13); g.arc(cx - 4.5, cy + 13, 4.5, 0, Math.PI); g.stroke();
+      g.beginPath(); g.moveTo(cx, cy - 18); g.lineTo(cx, cy - 21); g.stroke();
     } else if (kind === 'cup') {                   // 커피잔, 김은 채도를 낮춘 색
       g.fillRect(cx - 13, cy - 4, 22, 16); g.beginPath(); g.arc(cx + 11, cy + 3, 5, -1.4, 1.4); g.stroke();
       g.strokeStyle = sat(0.6); g.lineWidth = 2; for (const d of [-6, 2]) { g.beginPath(); g.moveTo(cx + d, cy - 8); g.quadraticCurveTo(cx + d + 4, cy - 12, cx + d, cy - 16); g.stroke(); }
@@ -1238,8 +1278,9 @@
     sx.font = font; sx.fillStyle = fg;
     if ('letterSpacing' in sx) sx.letterSpacing = spacing;
     const tw = sx.measureText(text).width, iw = ic ? 52 : 0;           // 그림이 있으면 그림과 글을 한 덩어리로 가운데에 둔다
-    sx.fillText(text, x + 256 + iw / 2, y + 34);
-    if (ic) drawIcon(ic, x + 256 - tw / 2 - iw / 2 + 20, y + 32, fg, bg);
+    const after = ic === 'umbrella';                                  // 우리 가게만 그림을 글 뒤(오른쪽)에 둔다
+    sx.fillText(text, x + 256 + (after ? -iw : iw) / 2, y + 34);
+    if (ic) drawIcon(ic, after ? x + 256 + tw / 2 - iw / 2 + 22 : x + 256 - tw / 2 - iw / 2 + 20, y + 32, fg, bg);
   });
   const chalk = 'Chalkduster, "Bradley Hand", "Comic Sans MS", cursive';
   sx.fillStyle = '#e9e4d6';
@@ -1283,14 +1324,54 @@
   const tanOf = v => Math.tan(v.fov * Math.PI / 360);
   // 행인 넷: 가게 앞 인도에 둘, 길 건너 인도에 둘. 길 60 m 를 걷고 몇십 초 쉬었다가 다시 나타난다. 나타날 때마다 옷, 머리, 피부, 키, 속도를 새로 뽑고,
   // 밤이 깊을수록 나타나지 않고 건너뛰는 일이 잦다(busy). 차도 같은 비율로 드물어진다
-  const WALK = [{ z: 1.7, dir: 1, gap: 110 }, { z: 2.1, dir: -1, gap: 150 }, { z: 11.0, dir: -1, gap: 25 }, { z: 11.45, dir: 1, gap: 40 }];   // 가게 앞은 드물게, 건너편은 자주
+  // 행인은 길 끝의 옆길에서 나와 모퉁이를 돌아 인도를 걷고, 반대쪽 끝에서 다시 옆길로 꺾어 들어가 사라진다. 나타나고 사라지는 자리는 옆길 안쪽(건너편 z 24, 가게 쪽 z -8)으로,
+  // 길모퉁이 건물이 자리, 밖, 들어오는 길의 모든 카메라 자리에서 가린다(위에서 본 2D 검사, 건물이 2 m 물러나 있고 모퉁이에 골목 틈이 있는 가장 불리한 경우로 셈).
+  // 건물 줄 끝: 건너편 x ±32, 가게 쪽 x -28 과 36. 옆길 너머 건물은 x ±43. xm, xp 는 옆길에서 꺾는 x
+  const WALK = [{ z: 1.7, dir: 1, gap: 110, xm: -35, xp: 39.5, ze: -8 }, { z: 2.1, dir: -1, gap: 150, xm: -35.6, xp: 40.1, ze: -8 },
+                { z: 11.0, dir: -1, gap: 25, xm: -37.3, xp: 37.3, ze: 24 }, { z: 11.45, dir: 1, gap: 40, xm: -36.7, xp: 36.7, ze: 24 }];   // 가게 앞은 드물게, 건너편은 자주
+  // 꺾이는 길(네 점, 모퉁이 둘은 반지름 R 의 사분원). 길이와 s 지점의 [x, z, 향하는 각]
+  const TURN_R = 1.0;
+  function walkPath(wk) {
+    const a = [wk.xm, wk.ze], b = [wk.xm, wk.z], c = [wk.xp, wk.z], d = [wk.xp, wk.ze], P = wk.dir > 0 ? [a, b, c, d] : [d, c, b, a];
+    const segs = [];
+    for (let i = 0; i < 3; i++) {
+      const p = P[i], q = P[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
+      const s0 = i ? TURN_R : 0, s1 = i < 2 ? TURN_R : 0;
+      segs.push({ k: 'line', p: [p[0] + u[0] * s0, p[1] + u[1] * s0], u, L: L - s0 - s1 });
+      if (i < 2) { const r = P[i + 2], L2 = Math.hypot(r[0] - q[0], r[1] - q[1]), v = [(r[0] - q[0]) / L2, (r[1] - q[1]) / L2];
+        segs.push({ k: 'arc', q, u, v, L: Math.PI * TURN_R / 2 }); }
+    }
+    return { segs, L: segs.reduce((m, g) => m + g.L, 0) };
+  }
+  function walkAt(path, s) {
+    for (const g of path.segs) {
+      if (s <= g.L || g === path.segs[path.segs.length - 1]) {
+        if (g.k === 'line') return [g.p[0] + g.u[0] * s, g.p[1] + g.u[1] * s, Math.atan2(g.u[1], g.u[0])];
+        const f = s / g.L * Math.PI / 2, cs = Math.cos(f), sn = Math.sin(f), R = TURN_R;
+        const cx = g.q[0] - g.u[0] * R + g.v[0] * R, cz = g.q[1] - g.u[1] * R + g.v[1] * R;
+        return [cx - g.v[0] * R * cs + g.u[0] * R * sn, cz - g.v[1] * R * cs + g.u[1] * R * sn, Math.atan2(g.u[1] * cs + g.v[1] * sn, g.u[0] * cs + g.v[0] * sn)];
+      }
+      s -= g.L;
+    }
+  }
+  for (const wk of WALK) wk.path = walkPath(wk);
   const busy = h => h < 2 ? 0.3 - 0.09 * h : h < 5 ? 0.12 : h < 7 ? 0.12 + 0.44 * (h - 5) : h < 20 ? 1 : 1 - 0.175 * (h - 20);   // 낮 1, 자정 0.3, 새벽 2~5시 0.12
+  // 머리 색 번호(셰이더 HAIR). 노인 아닌 사람: 검정 40%, 진갈색 30%, 갈색 15%, 밝은 갈색 10%, 염색 5%(금발 2%, 붉은 갈색 1.5%, 은발 1.5%). 회색은 노인에게만.
+  // 노인: 대부분 회색 쪽(회색 60%, 흰빛 은발 30%), 염색한 검정이나 진갈색 10%
+  const pickOf = (cum, ids) => { const r = Math.random(); for (let i = 0; i < cum.length; i++) if (r < cum[i]) return ids[i]; return ids[ids.length - 1]; };
+  const hairColor = old => old ? pickOf([0.6, 0.9, 0.95], [3, 8, 0, 1]) : pickOf([0.4, 0.7, 0.85, 0.95, 0.97, 0.985], [0, 1, 2, 4, 5, 6, 7]);
   function spawnWalker(w, t, first) {
-    w.v = 1.0 + 0.6 * Math.random(); w.t0 = first ? t - Math.random() * 80 / w.v : t + w.gap * (0.4 + 1.2 * Math.random());
+    w.v = 1.0 + 0.6 * Math.random(); w.t0 = first ? t - Math.random() * (w.path.L + 20) / w.v : t + w.gap * (0.4 + 1.2 * Math.random());
     w.on = Math.random() < 0.65 * busy(S.hour); w.umb = Math.random() < Math.min(1, S.rain / 0.12);     // 비가 조금이라도 오면 대개 우산을 쓴다
     const boot = Math.random() < 0.25 * Math.min(1, S.rain / 0.3) ? (Math.random() < 0.75 ? 1 : 2) : 0;     // 비가 오면 넷에 하나꼴로 장화(검정 셋에 노랑 하나)
-    w.c = [Math.floor(Math.random() * 8) + 8 * Math.floor(Math.random() * 3) + 24 * boot, Math.floor(Math.random() * 6), 0.86 + 0.26 * Math.random(), 0];   // 윗옷+바지+장화, 우산 색, 키 배율
-    w.d = [Math.floor(Math.random() * 4), Math.floor(Math.random() * (Math.random() < 0.15 ? 4 : 3)), Math.floor(Math.random() * 3), Math.random() < 0.4 ? 1 : 0];
+    // 체형은 반반. 머리 모양은 체형에 따라 고르는 비율만 다르다(여성 짧은 15%, 긴 35%, 묶은 25%, 단발 25% / 남성 85%, 5%, 5%, 5%). 키는 여성이 조금 작게
+    const fem = Math.random() < 0.5 ? 1 : 0, P = fem ? [0.15, 0.5, 0.75] : [0.85, 0.9, 0.95], r = Math.random(), hair = r < P[0] ? 0 : r < P[1] ? 1 : r < P[2] ? 2 : 3;
+    // 열에 한 명은 나이 든 사람: 머리는 대개 회색 쪽(hairColor), 조금 느리게(0.7~0.95 m/s, 보통은 1.0~1.6) 좁은 걸음으로 걷고 등이 살짝 굽는다
+    w.old = Math.random() < 0.1 ? 1 : 0; if (w.old) w.v = 0.7 + 0.25 * Math.random();
+    // w.c[0] 의 소수부는 몸통 굵기(두 난수의 평균이라 가운데에 몰린다)
+    w.c = [Math.floor(Math.random() * 8) + 8 * Math.floor(Math.random() * 3) + 24 * boot + 0.99 * (Math.random() + Math.random()) / 2, Math.floor(Math.random() * 6), (fem ? 0.86 : 0.94) + 0.18 * Math.random(), 0];   // 윗옷+바지+장화, 우산 색, 키 배율
+    // 윗옷 길이: 대개 골반 위에서 끝나는 짧은 옷(끝 높이 0.93~1.03, 고르게 흩어짐)이고, 여섯에 하나꼴로 무릎 위까지 오는 긴 외투(0.6~0.75). 소수부에 길이를 싣는다
+    w.d = [hair + 4 * fem + 0.99 * Math.random(), hairColor(w.old) + 0.99 * Math.random(), Math.floor(Math.random() * 3) + 0.99 * (Math.random() + Math.random()) / 2, (Math.random() < 0.15 ? 1 : 0) + 2 * w.old + 0.99 * Math.random()];
   }
   const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
   // 지나가는 것 하나의 지금 위치와 방향. 주기마다 한 번 길을 끝까지 가고, 열 번에 세 번쯤은 건너뛴다.
@@ -1510,15 +1591,17 @@
     // 행인 넷: 가게 앞 인도에 둘, 길 건너 인도에 둘. 길을 60 m 걷고 gap m 만큼 쉬었다가 다시 나타나며, 나타날 때마다 외투와 우산 색과 키를 새로 뽑는다
     const walk = WALK.map(wk => {
       if (wk.t0 === undefined || T < wk.t0 - 600) spawnWalker(wk, T, true);
-      let s = (T - wk.t0) * wk.v; if (s > 60) { spawnWalker(wk, T, false); s = (T - wk.t0) * wk.v; }
-      const on = wk.on && s >= 0 && s <= 60;
-      return { v: [(s - 30) * wk.dir, wk.z, wk.dir, s * Math.PI * 2 / (1.1 + 0.25 * wk.v)], c: [wk.c[0], wk.c[1], wk.c[2], on ? (wk.umb ? 2 : 1) : 0], d: wk.d };
+      let s = (T - wk.t0) * wk.v; if (s > wk.path.L) { spawnWalker(wk, T, false); s = (T - wk.t0) * wk.v; }
+      const on = wk.on && s >= 0 && s <= wk.path.L, at = walkAt(wk.path, Math.min(Math.max(s, 0), wk.path.L));
+      return { v: [at[0], at[1], at[2], s * Math.PI * 2 / ((1.1 + 0.25 * wk.v) * (wk.old ? 0.75 : 1))], c: [wk.c[0], wk.c[1], wk.c[2], on ? (wk.umb ? 2 : 1) : 0], d: wk.d };
     });
-    walk.forEach((w, i) => { const near = w.v[1] < 3 && Math.abs(w.v[0]) < 9;
-      keepOff.walk[i] = near && (!free || keepOff.walk[i]); if (keepOff.walk[i]) w.c = [w.c[0], w.c[1], w.c[2], 0]; });
+    // 들어오는 장면 동안 가게 앞 가까이(±9 m) 있던 행인은 숨기고, 그 사람은 그 바퀴가 끝날 때까지 숨긴 채 둔다(전에는 구간을 벗어나는 순간 ±9 m 에서 갑자기 나타났다)
+    walk.forEach((w, i) => { const near = w.v[1] < 3 && Math.abs(w.v[0]) < 9, run = WALK[i].t0;
+      if (near && !free) keepOff.walk[i] = run; if (keepOff.walk[i] !== run) keepOff.walk[i] = false;
+      if (keepOff.walk[i] !== false) w.c = [w.c[0], w.c[1], w.c[2], 0]; });
     traffic = { cars: cars.map(c => c.v), walk: walk.map(w => [...w.v.slice(0, 2), w.c[3]]) };
     if (cafe.pose) { const p = cafe.pose; walk.forEach((w, i) => { w.c = [...w.c]; w.c[3] = i ? 0 : 1; });     // 시험용: 한 사람을 정한 자리, 방향, 머리 모양으로 세운다
-      walk[0].v = [p.x, 1.7, p.dir, 0.6]; walk[0].d = [p.st, 1, 0, 0]; walk[0].c[0] = 0; }
+      walk[0].v = [p.x, p.z || 1.7, p.a !== undefined ? p.a : p.dir < 0 ? Math.PI : 0, 0.6]; walk[0].d = [p.st, p.hc !== undefined ? p.hc : p.old ? 3 : 1, 0, (p.old ? 2 : 0) + (p.coat || 0)]; walk[0].c[0] = p.w === undefined ? 0.5 : p.w; if (p.h) walk[0].c[2] = p.h; }
     gl.uniform4fv(u('uWalk'), walk.flatMap(w => w.v)); gl.uniform4fv(u('uWalkC'), walk.flatMap(w => w.c)); gl.uniform4fv(u('uWalkD'), walk.flatMap(w => w.d));
     gl.uniform4fv(u('uCar'), cars.flatMap(c => c.v)); gl.uniform4fv(u('uCarS'), cars.flatMap(c => c.s));
     gl.uniform4fv(u('uCarC'), cars.flatMap(c => c.c)); gl.uniform4fv(u('uCarK'), cars.flatMap(c => c.k));
@@ -1544,8 +1627,10 @@
         rainGain.gain.setTargetAtTime(pour * 0.14 * indoor, at, 0.1);
       } else rainGain.gain.setTargetAtTime(pour * mix(0.5, 0.14, indoor), at, 0.1);
       rainLp.frequency.setTargetAtTime(mix(7000, 1300, indoor), at, 0.1);
-      cafeA.volume = clamp(mix(0.04, 0.5, indoor) * live * (window.cafe.duck || 1), 0, 1);
-      parkA.volume = clamp(day * (1 - sm(S.rain / 0.1)) * mix(0.5, 0.18, indoor) * live, 0, 1);      // 새소리(park_ambience): 낮에 비가 거의 그쳐야 들린다. 안에서는 창 너머로 작게
+      const cv = mix(0.04, 0.5, indoor) * live * (window.cafe.duck || 1);
+      const pv = day * (1 - sm(S.rain / 0.1)) * mix(0.5, 0.18, indoor) * live;      // 새소리(park_ambience): 낮에 비가 거의 그쳐야 들린다. 안에서는 창 너머로 작게
+      if (cafeG) { cafeG.gain.setTargetAtTime(cv, at, 0.1); parkG.gain.setTargetAtTime(pv, at, 0.1); }
+      else { cafeA.volume = clamp(cv, 0, 1); parkA.volume = clamp(pv, 0, 1); }
     }
 
     if (window.music && window.music.level) window.music.level(sm((ZA - cur.pos[2]) * 2 + 0.5));   // 음악은 가게 안에서 크고 밖에서 작다. 창을 넘나드는 순간에 바뀐다. 음악 스크립트가 돌기 전에는 window.music 이 id 가 music 인 요소라 level 을 확인한다
@@ -1569,7 +1654,7 @@
     }
   };
   // 소리. 빗소리와 천둥은 잡음을 걸러서 직접 만들고, 가게 안 소리와 새소리는 예전 카페 페이지의 녹음을 쓴다
-  let ac = null, rainGain, rainLp, rumble, rumbleLive, cafeA, parkA, recGain = null, recLp, recLevel = 0, probe = null, recEl = null, recCur = 0;
+  let ac = null, rainGain, rainLp, rumble, rumbleLive, cafeA, parkA, cafeG = null, parkG = null, recGain = null, recLp, recLevel = 0, probe = null, recEl = null, recCur = 0;
   let recT0 = -1, recDur = 0;
   // 사이렌: 녹음의 처음 한 번(0~61초)에 사이렌이 지나가고, 반복 구간에는 사이렌이 없다. 그 뒤로는 장면 시간으로 두 시간마다 한 번,
   // 녹음 41.5~60.5초(사이렌이 지나가는 구간, 빗소리 포함)를 반복 구간 위에 1.5초씩 같은 세기로 겹쳐 바꿔 끼운다(그동안 반복 구간은 잠시 내려 둔다).
@@ -1631,6 +1716,10 @@
       }).catch(() => {});
       cafeA = new Audio('images/cafe_ambience.mp3'); parkA = new Audio('images/park_ambience.mp3');
       for (const a of [cafeA, parkA]) { a.loop = true; a.volume = 0; }
+      // 아이폰(iOS)에서는 audio 요소의 volume 을 바꿀 수 없어(늘 최대) 손글씨를 쓰는 동안에도 가게 소리, 새소리가 크게 났다. 크기는 Web Audio 의 gain 으로 조절한다.
+      // 파일을 바로 열면(file:) 요소를 Web Audio 로 넘긴 소리가 막히므로 그때만 예전처럼 volume 을 쓴다
+      if (location.protocol !== 'file:') { cafeG = ac.createGain(); parkG = ac.createGain();
+        for (const [a, g] of [[cafeA, cafeG], [parkA, parkG]]) { g.gain.value = 0; a.volume = 1; ac.createMediaElementSource(a).connect(g); g.connect(ac.destination); } }
     }
     ac.resume(); cafeA.play().catch(() => {}); parkA.play().catch(() => {}); if (recEl) recEl[recCur].play().catch(() => {});
   }
@@ -1760,7 +1849,7 @@
     begin() { tour = { at: performance.now(), step: 0 }; },         // 손글씨가 사라진 뒤: 비가 움직이기 시작한다
     get walkers() { return WALK.map(w => { const d = (T - w.t0) * w.v; return { x: +((d - 30) * w.dir).toFixed(2), z: w.z, on: !!w.on && d >= 0 && d <= 60, umb: w.umb, v: +w.v.toFixed(2), d: w.d, c: w.c }; }); },
     get outside() { return outside; }, setOutside, doorAt, shopAt,
-    catAt, flicker, bolt, siren, get nextSiren() { return nextSiren; }, get loopGain() { return loopG ? +loopG.gain.value.toFixed(3) : null; }, get flash() { return [+flash.toFixed(3), +thunderIn.toFixed(2)]; }, get light() { return [+bulbV.toFixed(3), +roomV.toFixed(3), flick !== null]; },
+    catAt, flicker, bolt, siren, get amb() { return cafeG ? [+cafeG.gain.value.toFixed(3), +parkG.gain.value.toFixed(3), !cafeA.paused, !parkA.paused] : null; }, get nextSiren() { return nextSiren; }, get loopGain() { return loopG ? +loopG.gain.value.toFixed(3) : null; }, get flash() { return [+flash.toFixed(3), +thunderIn.toFixed(2)]; }, get light() { return [+bulbV.toFixed(3), +roomV.toFixed(3), flick !== null]; },
     recSeek(t) { if (recEl) recEl[recCur].currentTime = t; },      // 시험용
     get bench() { return { ms: bench.ms.map(x => +x.toFixed(2)), best: bench.best, q0: bench.q0, q: +q.toFixed(3), lite: bench.lite, done: bench.done }; }, setLite(v) { bench.lite = v; },   // 시험용   // 시험용
     get pass() { const pd = passDelta(); return { pd: pd === null ? null : +pd.toFixed(2), on: pass.on, n: pass.n, car: pass.last ? pass.last.v.map(v => +v.toFixed(2)) : null }; },   // 시험용
@@ -1851,16 +1940,24 @@ function drawPad() {
   gp.strokeStyle = gp.fillStyle = `rgb(${ic})`; gp.lineWidth = Math.max(3, PH * 0.026); gp.lineCap = gp.lineJoin = 'round';
   for (const s of strokes.concat(cur ? [cur] : [])) { gp.beginPath(); gp.moveTo(s[0][0], s[0][1]); for (const p of s) gp.lineTo(p[0], p[1]); gp.stroke(); if (s.length < 3) { gp.beginPath(); gp.arc(s[0][0], s[0][1], gp.lineWidth * 0.6, 0, 7); gp.fill(); } }
 }
-for (const ev of ['pointerup', 'touchend']) pad.addEventListener(ev, () => { if (window.music && window.music.prime) window.music.prime(); });   // 손가락은 누를 때가 아니라 뗄 때를 손짓으로 쳐 준다
+for (const ev of ['pointerup', 'touchend']) pad.addEventListener(ev, () => { try { window.cafe.unlock(); } catch (_) {} if (window.music && window.music.prime) window.music.prime(); });   // 누름을 못 받았던 획도 뗄 때 소리를 켠다   // 손가락은 누를 때가 아니라 뗄 때를 손짓으로 쳐 준다
 const at = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left - pad.clientLeft, e.clientY - r.top - pad.clientTop]; };
+// 획 시작. 첫 누름에서 소리(AudioContext)와 음악(YouTube)을 준비하는데 이것이 70 ms 넘게 걸린다(헤드리스 Chrome 실측, 블루투스 이어폰 등에서는 더 길 수 있음).
+// 전에는 준비를 먼저 하고 획을 나중에 잡아서, 준비가 길어지거나 오류가 나면 첫 획이 통째로 빠질 수 있었다. 이제 획을 먼저 잡고 준비는 뒤에 한다(같은 누름 안이라 소리 허용은 그대로)
+function beginStroke(e) {
+  if (mode === 'done') { stopClear(); strokes = []; results = []; groups = []; word.innerHTML = ''; spans = []; vizDirty = true; gate.classList.remove('reading'); }      // 지워지기 전에 새로 쓰기 시작해도 된다
+  try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+  clearTimeout(timer); cur = [at(e)]; mode = 'live'; padDirty = true;                 // 쓰는 동안에는 계산도 그림도 하지 않는다
+}
 pad.addEventListener('pointerdown', e => {
   if (mode === 'read' || mode === 'ok') return;     // 읽는 동안에는 받지 않는다
-  window.cafe.unlock();                             // 소리는 이때 켜 둔다(아직 크기 0)
-  if (window.music && window.music.prime) window.music.prime();
-  if (mode === 'done') { stopClear(); strokes = []; results = []; groups = []; word.innerHTML = ''; spans = []; vizDirty = true; gate.classList.remove('reading'); }      // 지워지기 전에 새로 쓰기 시작해도 된다
-  pad.setPointerCapture(e.pointerId); clearTimeout(timer); cur = [at(e)]; mode = 'live'; padDirty = true;                 // 쓰는 동안에는 계산도 그림도 하지 않는다
+  beginStroke(e);
+  try { window.cafe.unlock(); } catch (_) {}        // 소리는 이때 켜 둔다(아직 크기 0)
+  try { if (window.music && window.music.prime) window.music.prime(); } catch (_) {}
 });
-pad.addEventListener('pointermove', e => { if (!cur) return; const p = at(e), q = cur[cur.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.5) cur.push(p); });
+pad.addEventListener('pointermove', e => {
+  if (!cur) { if (e.buttons & 1 && e.pointerType === 'mouse' && mode !== 'read' && mode !== 'ok') beginStroke(e); else return; }   // 누름을 못 받았어도(창이 비활성이라 첫 클릭이 창 활성화에 쓰인 경우 등) 누른 채 움직이면 그때부터 쓴다
+  const p = at(e), q = cur[cur.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.5) cur.push(p); });
 const up = () => { if (!cur) return; strokes.push(cur); cur = null; padDirty = true; clearTimeout(timer); timer = setTimeout(startRead, 1500); };   // 손을 떼고 1.5초 동안 더 쓰지 않으면 읽는다
 pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
 function startRead() {                             // 모든 글자를 한꺼번에 계산해 두고, 그 값을 4초쯤에 걸쳐 보여 준다
