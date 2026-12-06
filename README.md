@@ -4,39 +4,24 @@
 
 🔗 https://daehoidar.github.io
 
----
-
-### ☕ 메뉴
-마시고 싶은 음료를 주문할 수 있습니다.
-
-### 🖼 갤러리
-주인장이 직접 찍은 사진이 전시됩니다.
-
-### 📖 방명록
-이름과 메시지를 남길 수 있습니다.
-
-> 방명록은 이제 `guestbook-backend`(FastAPI) API를 통해 동작합니다.
-> 로컬 실행/배포는 `guestbook-backend/README.md`를 참고하세요.
-
-### 🎵 배경 음악
-주인장의 지극히 개인적인 취향이 담긴 플레이리스트.
-
-### 🐱 이스터에그
-- 고양이 클릭 → 모자 선물 / 노래 스킵
-- Cafe minu 로고 클릭 → ???
+접속 후 영어 단어 "Rain"을 손글씨로 써보세요
 
 ---
 
 **크레딧**
 
-Cat sprites by [Krystsina Staselovich](https://itch.io)
+City night rain by [ragamuffin](https://freesound.org/s/197213/) — CC0 (사이렌 구간을 빼고 반복되게 편집)
 
-Cafe ambience by [ABloemarts242029](https://freesound.org/s/765189/) — CC BY 4.0
+Cafe ambience by [ABloemarts242029](https://freesound.org/s/765189/) — CC BY 4.0 (mp3로 변환)
 
-Park ambience by [klankbeeld](https://freesound.org/s/740468/) — CC BY 4.0
+Park ambience by [klankbeeld](https://freesound.org/s/740468/) — CC BY 4.0 (mp3로 변환)
 
 Kitty cry by [GET_Accel](https://freesound.org/s/427252/) — CC BY 3.0
 
 Cat mewing by [acclivity](https://freesound.org/s/83934/) — CC BY-NC 4.0
 
 Light flicker by [mmaruska](https://freesound.org/s/232447/) — CC0
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) — CC BY 4.0
+
+Handwriting model trained on [EMNIST](https://www.nist.gov/itl/products-and-services/emnist-dataset) (Cohen et al., 2017)

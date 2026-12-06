@@ -1623,10 +1623,12 @@ function drawPad() {
   gp.strokeStyle = gp.fillStyle = '#ece8e1'; gp.lineWidth = Math.max(3, PH * 0.026); gp.lineCap = gp.lineJoin = 'round';
   for (const s of strokes.concat(cur ? [cur] : [])) { gp.beginPath(); gp.moveTo(s[0][0], s[0][1]); for (const p of s) gp.lineTo(p[0], p[1]); gp.stroke(); if (s.length < 3) { gp.beginPath(); gp.arc(s[0][0], s[0][1], gp.lineWidth * 0.6, 0, 7); gp.fill(); } }
 }
+for (const ev of ['pointerup', 'touchend']) pad.addEventListener(ev, () => { if (window.music && window.music.prime) window.music.prime(); });   // 손가락은 누를 때가 아니라 뗄 때를 손짓으로 쳐 준다
 const at = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left - pad.clientLeft, e.clientY - r.top - pad.clientTop]; };
 pad.addEventListener('pointerdown', e => {
   if (mode === 'read' || mode === 'ok') return;     // 읽는 동안에는 받지 않는다
   window.cafe.unlock();                             // 소리는 이때 켜 둔다(아직 크기 0)
+  if (window.music && window.music.prime) window.music.prime();
   if (mode === 'done') { strokes = []; results = []; groups = []; word.innerHTML = ''; spans = []; vizDirty = true; }      // 틀린 뒤에는 새로 쓴다
   pad.setPointerCapture(e.pointerId); clearTimeout(timer); cur = [at(e)]; mode = 'live'; padDirty = true;                 // 쓰는 동안에는 계산도 그림도 하지 않는다
 });
@@ -1817,7 +1819,7 @@ function enter() {                                 // 손글씨만 남기고 걷
   setTimeout(() => gate.classList.add('bye'), 3200);                // 웅덩이에서 비가 다 풀려 갈 즈음(하늘로 오르기 직전) 손글씨가 사라진다
   setTimeout(() => { stopped = true; gate.remove(); }, 4200);
 }
-$('skip').onclick = () => { window.cafe.unlock(); enter(); };
+$('skip').onclick = () => { window.cafe.unlock(); if (window.music && window.music.prime) window.music.prime(); enter(); };
 function resize() {
   if (stopped) return; dpr = Math.min(2, devicePixelRatio || 1); const st = gate.getBoundingClientRect();
   for (const c of [viz, pad]) { const r = c.getBoundingClientRect(), cw = c.clientWidth, chh = c.clientHeight; c.width = Math.round(cw * dpr); c.height = Math.round(chh * dpr);
@@ -1882,13 +1884,29 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
 (function () {
   const LIST = 'PLAPySWyRggBE8Clp8tdoZtY6JisKa0uRR', VOL_IN = 50, VOL_OUT = 18, box = document.getElementById('music'), title = document.getElementById('mTitle'), bPlay = document.getElementById('mPlay'), bNext = document.getElementById('mNext');
   const ICON = { play: '<svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg>', pause: '<svg viewBox="0 0 10 10"><path d="M2 1h2v8H2zM6 1h2v8H6z"/></svg>' };
-  let player = null, ids = [], order = [], pos = 0, ad = true, playing = false, arrived = false, fade = 0, fading = false, VOL = VOL_IN;      // 음악 크기: 가게 안 50, 밖(Step outside) 18. 보는 자리가 창을 넘는 동안 둘 사이를 오간다
+  let player = null, ids = [], order = [], pos = 0, ad = true, playing = false, arrived = false, fade = 0, fading = false, VOL = VOL_IN, held = false, needTap = false, primed = false;      // 음악 크기: 가게 안 50, 밖(Step outside) 18. 보는 자리가 창을 넘는 동안 둘 사이를 오간다
   function paint() {
     let name = ''; try { name = (player.getVideoData() || {}).title || ''; } catch (e) {}
-    title.textContent = ad ? 'music starts after the ad' : name; bPlay.innerHTML = playing && !ad ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing && !ad ? 'Pause' : 'Play');
+    title.textContent = ad ? 'after the ad' : needTap ? 'tap to play' : name; bPlay.innerHTML = playing && !ad ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing && !ad ? 'Pause' : 'Play');
     box.hidden = !player; if (window.cafe) window.cafe.duck = arrived && playing && !ad ? 0.45 : 1;       // 음악이 나오는 동안에는 가게 소리를 줄인다
   }
-  const loud = () => { let v = 0; clearInterval(fade); fading = true; player.unMute(); player.setVolume(0); fade = setInterval(() => { v = Math.min(VOL, v + 2); player.setVolume(v); if (v >= VOL) { clearInterval(fade); fading = false; } }, 120); };
+  const loud = () => { let v = 0; clearInterval(fade); fading = true; player.unMute(); player.setVolume(0); fade = setInterval(() => { v = Math.min(VOL, v + 2); player.setVolume(v); if (v >= VOL) { clearInterval(fade); fading = false; } }, 120); setTimeout(check, 1500); };
+  // 휴대폰(특히 iPhone Safari)은 사용자가 화면을 누르는 순간이 아니면 음소거를 풀거나 재생을 시작하지 못하게 한다. 광고가 끝나 자동으로 틀었는데
+  // 음소거이거나 멈춰 있으면 'tap to play' 를 띄우고, 다음에 화면을 누르는 순간 그 안에서 다시 튼다
+  function check() {
+    if (!player || ad || !arrived || held) return;
+    let m = false, st = -2; try { m = player.isMuted(); st = player.getPlayerState(); } catch (e) {}
+    needTap = m || (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING); paint();
+  }
+  const tap = () => { if (!needTap || !player) return; needTap = false; held = false; player.unMute(); player.setVolume(VOL); player.playVideo(); paint(); setTimeout(check, 1500); };
+  for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, tap, true);
+  // 재생 목록(광고부터)은 페이지가 열리자마자 음소거로 튼다(음소거 자동 재생은 대부분의 브라우저가 허락한다). 브라우저가 막아 아직 안 돌고 있으면
+  // 손글씨를 처음 쓰는 손짓 안에서 다시 튼다. 그 손짓 안에서 음소거를 잠깐 풀었다가 다시 건다: 휴대폰 브라우저가 손짓 안에서 소리를 한 번 허락한 플레이어는
+  // 나중에 저절로 음소거를 풀어도 막지 않기를 기대한 것이다(iPhone 에서 확인 필요). 막히면 위의 tap to play 가 받는다
+  function prime() {
+    if (primed || !player) return; primed = true;
+    try { if (ad && !playing) player.playVideo(); player.unMute(); player.mute(); } catch (e) {}
+  }
   const reload = () => { ids = []; ad = true; player.mute(); player.loadPlaylist({ listType: 'playlist', list: LIST, index: 0 }); };
   const shuffle = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function next() { if (!ids.length) return; pos++; if (pos >= order.length) { order = shuffle(ids.length); pos = 0; } player.loadVideoById(ids[order[pos]]); paint(); }   // 한 바퀴 돌면 다시 섞는다
@@ -1900,15 +1918,15 @@ window.gate = { get plan() { return plan && { F: [...plan.F], OX: [...plan.OX], 
         if (!ids.length) { ids = pl; order = shuffle(ids.length); pos = 0; if (order[0] !== i) { player.loadVideoById(ids[order[0]]); return; } }   // 섞은 첫 곡이 지금 곡이 아니면 바꾼다 (아직 음소거)
         if (ad) { ad = false; if (arrived) loud(); else player.pauseVideo(); }      // 카페에 닿기 전이면 첫 곡을 세워 두고 기다린다
       } else { ad = true; player.mute(); }
-    } else if (e.data === S.PAUSED) playing = false;
+    } else if (e.data === S.PAUSED) { playing = false; setTimeout(check, 600); }
     else if (e.data === S.ENDED) { playing = false; next(); }
     else if (e.data === -1) { if (ids.length && arrived) { playing = false; setTimeout(() => { if (!playing) next(); }, 4000); } }   // 재생할 수 없는 곡은 건너뛴다
     else if (e.data === S.CUED) player.playVideo();
     paint();
   }
-  bPlay.onclick = () => { if (!player || ad) return; if (playing) player.pauseVideo(); else { player.unMute(); player.setVolume(VOL); player.playVideo(); } };
+  bPlay.onclick = () => { if (!player || ad) return; if (playing) { held = true; player.pauseVideo(); } else { held = false; needTap = false; player.unMute(); player.setVolume(VOL); player.playVideo(); } };   // 직접 멈춘 동안에는 tap to play 를 띄우지 않는다
   bNext.onclick = () => { if (player && !ad) next(); };
-  window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, get state() { return { ready: !!player, ad, playing, arrived, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), pos, title: title.textContent }; } };
+  window.music = { level(k) { const v = Math.round(VOL_OUT + (VOL_IN - VOL_OUT) * k); if (v === VOL) return; VOL = v; if (player && !ad && playing && !fading) player.setVolume(v); }, arrive() { arrived = true; if (player && !ad) { loud(); try { player.seekTo(0, true); } catch (e) {} player.playVideo(); } paint(); }, forceTap() { needTap = true; held = false; paint(); }, prime, get state() { return { ready: !!player, ad, playing, arrived, needTap, held, vol: VOL, now: player && player.getVolume ? player.getVolume() : null, n: ids.length, order: order.slice(), pos, title: title.textContent }; } };
   window.onYouTubeIframeAPIReady = () => { new YT.Player('yt', { height: '200', width: '200', playerVars: { autoplay: 0, rel: 0, playsinline: 1 },
     events: { onReady: e => { player = e.target; reload(); paint(); }, onStateChange: onState, onError: () => { if (!ids.length) { player = null; paint(); } else next(); } } }); };
   const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
